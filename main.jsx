@@ -254,12 +254,12 @@ function InteractiveApp() {
                             color: "#111"
                           },
                           children: [
-                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 28, fontWeight: 800, color: "#555", marginTop: 2 }, children: letter }, void 0, false, {
+                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 32, fontWeight: 800, color: "#555", marginTop: 2 }, children: letter }, void 0, false, {
                               fileName: "<stdin>",
                               lineNumber: 256,
                               columnNumber: 27
                             }, this),
-                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 30, fontWeight: 900, marginTop: -4 }, children: d.number }, void 0, false, {
+                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 36, fontWeight: 900, marginTop: -4 }, children: d.number }, void 0, false, {
                               fileName: "<stdin>",
                               lineNumber: 257,
                               columnNumber: 27

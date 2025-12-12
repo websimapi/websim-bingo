@@ -305,12 +305,12 @@ const BingoCardClip = ({ match = {} }) => {
                                 boxShadow: "0 4px 10px rgba(0,0,0,0.12)"
                               },
                               children: [
-                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 42, fontWeight: 800, color: "#555", lineHeight: 1, marginTop: 4 }, children: letter }, void 0, false, {
+                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 48, fontWeight: 800, color: "#555", lineHeight: 1, marginTop: 4 }, children: letter }, void 0, false, {
                                   fileName: "<stdin>",
                                   lineNumber: 289,
                                   columnNumber: 20
                                 }),
-                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 44, fontWeight: 900, lineHeight: 1, marginTop: -4, color: "#111" }, children: d.number }, void 0, false, {
+                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 52, fontWeight: 900, lineHeight: 1, marginTop: -4, color: "#111" }, children: d.number }, void 0, false, {
                                   fileName: "<stdin>",
                                   lineNumber: 290,
                                   columnNumber: 20
