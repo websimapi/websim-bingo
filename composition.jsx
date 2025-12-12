@@ -202,7 +202,7 @@ const BingoCardClip = ({ match = {} }) => {
         alignItems: "center"
       },
       children: [
-        /* @__PURE__ */ jsxDEV("div", { style: { marginBottom: 12, marginTop: -12 }, children: /* @__PURE__ */ jsxDEV(BingoCage, { width: 560, height: 420, tappable: false, autoSpin: true }, void 0, false, {
+        /* @__PURE__ */ jsxDEV("div", { style: { marginBottom: 12, marginTop: -12 }, children: /* @__PURE__ */ jsxDEV(BingoCage, { width: 560, height: 420, tappable: false, autoSpin: false }, void 0, false, {
           fileName: "<stdin>",
           lineNumber: 200,
           columnNumber: 11
