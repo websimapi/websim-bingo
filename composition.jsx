@@ -161,6 +161,7 @@ const BingoCardClip = ({ match = {} }) => {
   const card = match.card && (match.card.length === 6 || match.card.length === 5) ? match.card : defaultCard();
   const highlights = match.highlights || [];
   const replayActions = Array.isArray(match.replayActions) ? match.replayActions : [];
+  const spinWindows = Array.isArray(match.replaySpinWindows) ? match.replaySpinWindows : [];
   const cellProgress = {};
   const needsRowShift = card.length === 5;
   replayActions.forEach((a) => {
@@ -174,6 +175,9 @@ const BingoCardClip = ({ match = {} }) => {
     });
     cellProgress[key] = p;
   });
+  const isSpinningNow = spinWindows.some(
+    (w) => frame >= w.startFrame && frame <= w.endFrame
+  );
   const scale = interpolate(frame, [0, 12, 30], [0.86, 1.03, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp"
@@ -202,13 +206,25 @@ const BingoCardClip = ({ match = {} }) => {
         alignItems: "center"
       },
       children: [
-        /* @__PURE__ */ jsxDEV("div", { style: { marginBottom: 12, marginTop: -12 }, children: /* @__PURE__ */ jsxDEV(BingoCage, { width: 560, height: 420, tappable: false, autoSpin: false }, void 0, false, {
+        /* @__PURE__ */ jsxDEV("div", { style: { marginBottom: 12, marginTop: -12 }, children: /* @__PURE__ */ jsxDEV(
+          BingoCage,
+          {
+            width: 560,
+            height: 420,
+            tappable: false,
+            autoSpin: false,
+            controlledSpin: isSpinningNow
+          },
+          void 0,
+          false,
+          {
+            fileName: "<stdin>",
+            lineNumber: 208,
+            columnNumber: 11
+          }
+        ) }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 200,
-          columnNumber: 11
-        }) }, void 0, false, {
-          fileName: "<stdin>",
-          lineNumber: 199,
+          lineNumber: 207,
           columnNumber: 9
         }),
         /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: /* @__PURE__ */ jsxDEV("div", { style: { display: "grid", gridTemplateColumns: `repeat(5, ${CELL}px)`, gap: GAP }, children: gridRows.map(
@@ -228,18 +244,18 @@ const BingoCardClip = ({ match = {} }) => {
               false,
               {
                 fileName: "<stdin>",
-                lineNumber: 219,
+                lineNumber: 233,
                 columnNumber: 19
               }
             );
           })
         ) }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 205,
+          lineNumber: 219,
           columnNumber: 11
         }) }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 203,
+          lineNumber: 217,
           columnNumber: 9
         })
       ]
@@ -248,12 +264,12 @@ const BingoCardClip = ({ match = {} }) => {
     true,
     {
       fileName: "<stdin>",
-      lineNumber: 185,
+      lineNumber: 193,
       columnNumber: 7
     }
   ) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 184,
+    lineNumber: 192,
     columnNumber: 5
   });
 };

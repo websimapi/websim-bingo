@@ -1,7 +1,7 @@
 import { jsxDEV } from "react/jsx-dev-runtime";
 import React, { useRef, useEffect } from "react";
 import * as THREE from "three";
-function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = false, onSpinStart }) {
+function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = false, onSpinStart, controlledSpin = null }) {
   const mountRef = useRef(null);
   const rafRef = useRef(null);
   const stateRef = useRef({
@@ -15,6 +15,7 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
     lastTime: 0,
     acc: 0
   });
+  const controlledSpinRef = useRef(controlledSpin);
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
@@ -143,7 +144,9 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
       let dt = Math.min(0.05, now - (s.lastTime || now));
       s.lastTime = now;
       s.acc += dt;
-      if (autoSpin) {
+      if (controlledSpinRef.current !== null) {
+        s.spinning = !!controlledSpinRef.current;
+      } else if (autoSpin) {
         s.spinning = true;
       }
       if (s.spinning) {
@@ -227,9 +230,13 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
       mount.removeChild(renderer.domElement);
     };
   }, [width, height, autoSpin]);
+  useEffect(() => {
+    controlledSpinRef.current = controlledSpin;
+  }, [controlledSpin]);
   const handleTap = () => {
     const s = stateRef.current;
     if (!s) return;
+    if (controlledSpinRef.current !== null) return;
     if (typeof onSpinStart === "function") {
       onSpinStart();
     }
@@ -263,13 +270,13 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 375,
+      lineNumber: 388,
       columnNumber: 7
     },
     this
   ) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 374,
+    lineNumber: 387,
     columnNumber: 5
   }, this);
 }
