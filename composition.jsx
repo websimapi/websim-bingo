@@ -220,7 +220,9 @@ const BingoCardClip = ({ match = {} }) => {
                 autoSpin: false,
                 controlledSpin: isSpinningNow,
                 drawnNumbers,
-                frame
+                currentFrame: frame,
+                replaySpinWindows: spinWindows,
+                replayDraws
               },
               void 0,
               false,
@@ -263,7 +265,7 @@ const BingoCardClip = ({ match = {} }) => {
                     false,
                     {
                       fileName: "<stdin>",
-                      lineNumber: 240,
+                      lineNumber: 243,
                       columnNumber: 13
                     }
                   ),
@@ -280,7 +282,7 @@ const BingoCardClip = ({ match = {} }) => {
                       children: [
                         replayDraws.length === 0 && /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 24, color: "#777", marginTop: 20 }, children: "Ready" }, void 0, false, {
                           fileName: "<stdin>",
-                          lineNumber: 264,
+                          lineNumber: 267,
                           columnNumber: 17
                         }),
                         replayDraws.map((d, idx) => {
@@ -305,12 +307,12 @@ const BingoCardClip = ({ match = {} }) => {
                               children: [
                                 /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 32, fontWeight: 800, color: "#555", lineHeight: 1, marginTop: 4 }, children: letter }, void 0, false, {
                                   fileName: "<stdin>",
-                                  lineNumber: 286,
+                                  lineNumber: 289,
                                   columnNumber: 20
                                 }),
                                 /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 34, fontWeight: 900, lineHeight: 1, marginTop: -2 }, children: d.number }, void 0, false, {
                                   fileName: "<stdin>",
-                                  lineNumber: 287,
+                                  lineNumber: 290,
                                   columnNumber: 20
                                 })
                               ]
@@ -319,7 +321,7 @@ const BingoCardClip = ({ match = {} }) => {
                             true,
                             {
                               fileName: "<stdin>",
-                              lineNumber: 271,
+                              lineNumber: 274,
                               columnNumber: 17
                             }
                           );
@@ -330,7 +332,7 @@ const BingoCardClip = ({ match = {} }) => {
                     true,
                     {
                       fileName: "<stdin>",
-                      lineNumber: 254,
+                      lineNumber: 257,
                       columnNumber: 13
                     }
                   )
@@ -340,7 +342,7 @@ const BingoCardClip = ({ match = {} }) => {
               true,
               {
                 fileName: "<stdin>",
-                lineNumber: 228,
+                lineNumber: 231,
                 columnNumber: 11
               }
             )
@@ -366,18 +368,18 @@ const BingoCardClip = ({ match = {} }) => {
                 false,
                 {
                   fileName: "<stdin>",
-                  lineNumber: 310,
+                  lineNumber: 313,
                   columnNumber: 19
                 }
               );
             })
           ) }, void 0, false, {
             fileName: "<stdin>",
-            lineNumber: 296,
+            lineNumber: 299,
             columnNumber: 11
           }) }, void 0, false, {
             fileName: "<stdin>",
-            lineNumber: 294,
+            lineNumber: 297,
             columnNumber: 9
           })
         ]
@@ -393,11 +395,11 @@ const BingoCardClip = ({ match = {} }) => {
     replayDraws.map(
       (d, idx) => d.audioUrl ? /* @__PURE__ */ jsxDEV(Sequence, { from: d.frame, children: /* @__PURE__ */ jsxDEV(Audio, { src: d.audioUrl }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 330,
+        lineNumber: 333,
         columnNumber: 13
       }) }, `${d.number}-${idx}`, false, {
         fileName: "<stdin>",
-        lineNumber: 329,
+        lineNumber: 332,
         columnNumber: 11
       }) : null
     )
