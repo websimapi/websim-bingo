@@ -204,7 +204,7 @@ const BingoCardClip = ({ match = {} }) => {
       "div",
       {
         style: {
-          width: Math.max(boardWidth + 40, 980),
+          width: Math.max(boardWidth + 40, 1020),
           padding: 20,
           borderRadius: 20,
           background: "#ffffff",
@@ -216,11 +216,11 @@ const BingoCardClip = ({ match = {} }) => {
           alignItems: "center"
         },
         children: [
-          /* @__PURE__ */ jsxDEV("div", { style: { marginBottom: 24, marginTop: -20, display: "flex", flexDirection: "row", alignItems: "center", gap: 32, justifyContent: "center" }, children: [
+          /* @__PURE__ */ jsxDEV("div", { style: { marginBottom: 24, marginTop: -20, display: "flex", flexDirection: "row", alignItems: "center", gap: 24, justifyContent: "center" }, children: [
             /* @__PURE__ */ jsxDEV(
               BingoCage,
               {
-                width: 750,
+                width: 700,
                 height: 650,
                 tappable: false,
                 autoSpin: false,
@@ -243,7 +243,7 @@ const BingoCardClip = ({ match = {} }) => {
               "div",
               {
                 style: {
-                  width: 260,
+                  width: 240,
                   height: 550,
                   padding: 20,
                   borderRadius: 20,

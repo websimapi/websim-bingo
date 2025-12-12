@@ -163,7 +163,7 @@ function InteractiveApp() {
       padding: 28,
       borderRadius: 20,
       background: "#fff",
-      transform: "scale(0.46)",
+      transform: "scale(0.42)",
       transformOrigin: "center center",
       boxSizing: "content-box",
       display: "flex",
@@ -174,7 +174,7 @@ function InteractiveApp() {
         "div",
         {
           style: {
-            width: 800,
+            width: "100%",
             height: 580,
             display: "flex",
             justifyContent: "center",
