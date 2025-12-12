@@ -8,7 +8,9 @@ function BingoCage({
   autoSpin = false,
   onSpinStart,
   onBallDraw,
-  controlledSpin = null
+  controlledSpin = null,
+  drawnNumbers = []
+  // New prop to sync drawn balls from replay data
 }) {
   const mountRef = useRef(null);
   const rafRef = useRef(null);
@@ -56,7 +58,7 @@ function BingoCage({
       side: THREE.DoubleSide
     });
     const numHoops = 24;
-    const hoopGeo = new THREE.TorusGeometry(R, 1, 6, 64);
+    const hoopGeo = new THREE.TorusGeometry(R, 1, 4, 32);
     for (let i = 0; i < numHoops; i++) {
       const hoop = new THREE.Mesh(hoopGeo, metalMat);
       hoop.rotation.x = Math.PI * i / numHoops;
@@ -68,14 +70,14 @@ function BingoCage({
       const rRing = R * Math.cos(theta);
       const xRing = R * Math.sin(theta);
       if (rRing > 1) {
-        const ringGeo = new THREE.TorusGeometry(rRing, 1, 6, 64);
+        const ringGeo = new THREE.TorusGeometry(rRing, 1, 4, 32);
         const ring = new THREE.Mesh(ringGeo, metalMat);
         ring.rotation.y = Math.PI / 2;
         ring.position.x = xRing;
         wireGroup.add(ring);
       }
     }
-    const hubGeo = new THREE.CylinderGeometry(8, 8, 10, 16);
+    const hubGeo = new THREE.CylinderGeometry(8, 8, 10, 12);
     const hubLeft = new THREE.Mesh(hubGeo, metalMat);
     hubLeft.rotation.z = Math.PI / 2;
     hubLeft.position.x = -R - 5;
@@ -95,7 +97,7 @@ function BingoCage({
     cageGroup.add(hatchMesh);
     const balls = [];
     const BALL_RADIUS = 16;
-    const ballGeom = new THREE.SphereGeometry(BALL_RADIUS, 32, 16);
+    const ballGeom = new THREE.SphereGeometry(BALL_RADIUS, 16, 12);
     const ballBaseMat = new THREE.MeshStandardMaterial({
       color: 16777215,
       metalness: 0,
@@ -121,21 +123,21 @@ function BingoCage({
       m.position.copy(pos).add(new THREE.Vector3(0, cageGroup.position.y, 0));
       const label = number.toString();
       const canvas = document.createElement("canvas");
-      canvas.width = 128;
-      canvas.height = 128;
+      canvas.width = 64;
+      canvas.height = 64;
       const ctx = canvas.getContext("2d");
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(64, 64, 60, 0, Math.PI * 2);
+      ctx.arc(32, 32, 30, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = "#" + new THREE.Color(groupColors[group % 5]).getHexString();
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 4;
       ctx.stroke();
       ctx.fillStyle = "#111";
-      ctx.font = "bold 64px Arial";
+      ctx.font = "bold 32px Arial";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(label, 64, 68);
+      ctx.fillText(label, 32, 34);
       const tex = new THREE.CanvasTexture(canvas);
       tex.minFilter = THREE.LinearFilter;
       const labelMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
@@ -271,10 +273,25 @@ function BingoCage({
     rafRef.current = requestAnimationFrame(animate);
     return () => {
       cancelAnimationFrame(rafRef.current);
-      renderer.dispose();
-      mount.removeChild(renderer.domElement);
+      if (stateRef.current) {
+        stateRef.current.renderer.dispose();
+        mount.removeChild(stateRef.current.renderer.domElement);
+        stateRef.current = null;
+      }
     };
   }, [width, height, autoSpin]);
+  useEffect(() => {
+    const s = stateRef.current;
+    if (!s || !drawnNumbers) return;
+    drawnNumbers.forEach((n) => {
+      const b = s.balls.find((ball) => ball.number === n);
+      if (b && !b.drawn) {
+        b.drawn = true;
+        b.mesh.position.set(0, -1e3, 0);
+        b.vel.set(0, 0, 0);
+      }
+    });
+  }, [drawnNumbers]);
   useEffect(() => {
     controlledSpinRef.current = controlledSpin;
   }, [controlledSpin]);
@@ -353,13 +370,13 @@ function BingoCage({
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 480,
+      lineNumber: 501,
       columnNumber: 7
     },
     this
   ) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 479,
+    lineNumber: 500,
     columnNumber: 5
   }, this);
 }

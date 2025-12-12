@@ -7,6 +7,7 @@ import {
   Audio,
   Sequence
 } from "remotion";
+import BingoCage from "./BingoCage.jsx";
 const COLORS = {
   bg: "#fffef8",
   gridStroke: "#2b2b2b",
@@ -15,165 +16,6 @@ const COLORS = {
   freeBg: "#efefef",
   highlight: "#ffd54f",
   circleFill: "#ff6b6b"
-};
-const RenderCage = ({ frame, spinWindows }) => {
-  let totalAngleDeg = 0;
-  spinWindows.forEach((w, idx) => {
-    const start = w.startFrame;
-    const coreDuration = Math.max(1, w.endFrame - w.startFrame);
-    const tail = 40;
-    const totalDur = coreDuration + tail;
-    const local = frame - start;
-    if (local < 0 || local > totalDur) return;
-    const t = local / totalDur;
-    const speedFactor = Math.sin(t * Math.PI);
-    const baseRotations = 4 + idx * 0.6;
-    const angleForSpin = baseRotations * 360 * speedFactor;
-    totalAngleDeg += angleForSpin;
-  });
-  return /* @__PURE__ */ jsxDEV(
-    "div",
-    {
-      style: {
-        width: 520,
-        height: 520,
-        borderRadius: "50%",
-        border: "10px solid #d0d0d0",
-        boxSizing: "border-box",
-        position: "relative",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "radial-gradient(circle at 30% 20%, #ffffff 0, #f5f5f5 55%, #e5e5e5 100%)",
-        boxShadow: "0 18px 40px rgba(0,0,0,0.18)"
-      },
-      children: [
-        /* @__PURE__ */ jsxDEV(
-          "div",
-          {
-            style: {
-              width: "88%",
-              height: "88%",
-              borderRadius: "50%",
-              border: "6px solid #bcbcbc",
-              position: "relative",
-              transformStyle: "preserve-3d",
-              transform: `rotateX(60deg) rotateZ(${totalAngleDeg}deg)`,
-              transition: "none"
-            },
-            children: [
-              Array.from({ length: 10 }).map((_, i) => {
-                const angle = i / 10 * 180;
-                return /* @__PURE__ */ jsxDEV(
-                  "div",
-                  {
-                    style: {
-                      position: "absolute",
-                      left: "50%",
-                      top: "2%",
-                      width: 2,
-                      height: "96%",
-                      background: "#c0c0c0",
-                      transformOrigin: "50% 50%",
-                      transform: `translateX(-50%) rotateZ(${angle}deg)`,
-                      opacity: 0.9
-                    }
-                  },
-                  `v-${i}`,
-                  false,
-                  {
-                    fileName: "<stdin>",
-                    lineNumber: 90,
-                    columnNumber: 13
-                  }
-                );
-              }),
-              Array.from({ length: 6 }).map((_, i) => {
-                const size = 100 - i * 10;
-                return /* @__PURE__ */ jsxDEV(
-                  "div",
-                  {
-                    style: {
-                      position: "absolute",
-                      left: "50%",
-                      top: "50%",
-                      width: `${size}%`,
-                      height: `${size}%`,
-                      borderRadius: "50%",
-                      border: "2px solid rgba(192,192,192,0.9)",
-                      transform: "translate(-50%, -50%)"
-                    }
-                  },
-                  `h-${i}`,
-                  false,
-                  {
-                    fileName: "<stdin>",
-                    lineNumber: 110,
-                    columnNumber: 13
-                  }
-                );
-              })
-            ]
-          },
-          void 0,
-          true,
-          {
-            fileName: "<stdin>",
-            lineNumber: 74,
-            columnNumber: 7
-          }
-        ),
-        /* @__PURE__ */ jsxDEV(
-          "div",
-          {
-            style: {
-              position: "absolute",
-              width: "120%",
-              height: 8,
-              background: "#b0b0b0",
-              borderRadius: 4,
-              boxShadow: "0 2px 4px rgba(0,0,0,0.15)"
-            }
-          },
-          void 0,
-          false,
-          {
-            fileName: "<stdin>",
-            lineNumber: 128,
-            columnNumber: 7
-          }
-        ),
-        /* @__PURE__ */ jsxDEV(
-          "div",
-          {
-            style: {
-              position: "absolute",
-              bottom: -36,
-              width: 160,
-              height: 26,
-              borderRadius: 16,
-              background: "#d6d6d6",
-              boxShadow: "0 4px 10px rgba(0,0,0,0.18)"
-            }
-          },
-          void 0,
-          false,
-          {
-            fileName: "<stdin>",
-            lineNumber: 140,
-            columnNumber: 7
-          }
-        )
-      ]
-    },
-    void 0,
-    true,
-    {
-      fileName: "<stdin>",
-      lineNumber: 57,
-      columnNumber: 5
-    }
-  );
 };
 const CELL = 150;
 const GAP = 8;
@@ -216,7 +58,7 @@ const Header = () => {
         false,
         {
           fileName: "<stdin>",
-          lineNumber: 175,
+          lineNumber: 48,
           columnNumber: 9
         }
       ))
@@ -225,7 +67,7 @@ const Header = () => {
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 165,
+      lineNumber: 38,
       columnNumber: 5
     }
   );
@@ -276,7 +118,7 @@ const Cell = ({ value, highlighted, circleProgress, isHeader }) => {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 233,
+            lineNumber: 106,
             columnNumber: 9
           }
         ),
@@ -296,13 +138,13 @@ const Cell = ({ value, highlighted, circleProgress, isHeader }) => {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 249,
+            lineNumber: 122,
             columnNumber: 9
           }
         ),
         /* @__PURE__ */ jsxDEV("div", { style: { zIndex: 1 }, children: isFree ? "FREE" : value }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 260,
+          lineNumber: 133,
           columnNumber: 7
         })
       ]
@@ -311,7 +153,7 @@ const Cell = ({ value, highlighted, circleProgress, isHeader }) => {
     true,
     {
       fileName: "<stdin>",
-      lineNumber: 212,
+      lineNumber: 85,
       columnNumber: 5
     }
   );
@@ -339,6 +181,7 @@ const BingoCardClip = ({ match = {} }) => {
   const isSpinningNow = spinWindows.some(
     (w) => frame >= w.startFrame && frame <= w.endFrame
   );
+  const drawnNumbers = replayDraws.filter((d) => d.frame <= frame).map((d) => d.number);
   const scale = interpolate(frame, [0, 12, 30], [0.86, 1.03, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp"
@@ -368,11 +211,24 @@ const BingoCardClip = ({ match = {} }) => {
         },
         children: [
           /* @__PURE__ */ jsxDEV("div", { style: { marginBottom: 24, marginTop: -20, display: "flex", flexDirection: "row", alignItems: "center", gap: 32, justifyContent: "center" }, children: [
-            /* @__PURE__ */ jsxDEV(RenderCage, { frame, spinWindows }, void 0, false, {
-              fileName: "<stdin>",
-              lineNumber: 340,
-              columnNumber: 11
-            }),
+            /* @__PURE__ */ jsxDEV(
+              BingoCage,
+              {
+                width: 750,
+                height: 650,
+                tappable: false,
+                autoSpin: false,
+                controlledSpin: isSpinningNow,
+                drawnNumbers
+              },
+              void 0,
+              false,
+              {
+                fileName: "<stdin>",
+                lineNumber: 218,
+                columnNumber: 11
+              }
+            ),
             /* @__PURE__ */ jsxDEV(
               "div",
               {
@@ -406,7 +262,7 @@ const BingoCardClip = ({ match = {} }) => {
                     false,
                     {
                       fileName: "<stdin>",
-                      lineNumber: 354,
+                      lineNumber: 239,
                       columnNumber: 13
                     }
                   ),
@@ -423,7 +279,7 @@ const BingoCardClip = ({ match = {} }) => {
                       children: [
                         replayDraws.length === 0 && /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 24, color: "#777", marginTop: 20 }, children: "Ready" }, void 0, false, {
                           fileName: "<stdin>",
-                          lineNumber: 378,
+                          lineNumber: 263,
                           columnNumber: 17
                         }),
                         replayDraws.map((d, idx) => {
@@ -448,12 +304,12 @@ const BingoCardClip = ({ match = {} }) => {
                               children: [
                                 /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 32, fontWeight: 800, color: "#555", lineHeight: 1, marginTop: 4 }, children: letter }, void 0, false, {
                                   fileName: "<stdin>",
-                                  lineNumber: 400,
+                                  lineNumber: 285,
                                   columnNumber: 20
                                 }),
                                 /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 34, fontWeight: 900, lineHeight: 1, marginTop: -2 }, children: d.number }, void 0, false, {
                                   fileName: "<stdin>",
-                                  lineNumber: 401,
+                                  lineNumber: 286,
                                   columnNumber: 20
                                 })
                               ]
@@ -462,7 +318,7 @@ const BingoCardClip = ({ match = {} }) => {
                             true,
                             {
                               fileName: "<stdin>",
-                              lineNumber: 385,
+                              lineNumber: 270,
                               columnNumber: 17
                             }
                           );
@@ -473,7 +329,7 @@ const BingoCardClip = ({ match = {} }) => {
                     true,
                     {
                       fileName: "<stdin>",
-                      lineNumber: 368,
+                      lineNumber: 253,
                       columnNumber: 13
                     }
                   )
@@ -483,13 +339,13 @@ const BingoCardClip = ({ match = {} }) => {
               true,
               {
                 fileName: "<stdin>",
-                lineNumber: 342,
+                lineNumber: 227,
                 columnNumber: 11
               }
             )
           ] }, void 0, true, {
             fileName: "<stdin>",
-            lineNumber: 339,
+            lineNumber: 217,
             columnNumber: 9
           }),
           /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: /* @__PURE__ */ jsxDEV("div", { style: { display: "grid", gridTemplateColumns: `repeat(5, ${CELL}px)`, gap: GAP }, children: gridRows.map(
@@ -509,18 +365,18 @@ const BingoCardClip = ({ match = {} }) => {
                 false,
                 {
                   fileName: "<stdin>",
-                  lineNumber: 424,
+                  lineNumber: 309,
                   columnNumber: 19
                 }
               );
             })
           ) }, void 0, false, {
             fileName: "<stdin>",
-            lineNumber: 410,
+            lineNumber: 295,
             columnNumber: 11
           }) }, void 0, false, {
             fileName: "<stdin>",
-            lineNumber: 408,
+            lineNumber: 293,
             columnNumber: 9
           })
         ]
@@ -529,24 +385,24 @@ const BingoCardClip = ({ match = {} }) => {
       true,
       {
         fileName: "<stdin>",
-        lineNumber: 325,
+        lineNumber: 203,
         columnNumber: 7
       }
     ),
     replayDraws.map(
       (d, idx) => d.audioUrl ? /* @__PURE__ */ jsxDEV(Sequence, { from: d.frame, children: /* @__PURE__ */ jsxDEV(Audio, { src: d.audioUrl }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 444,
+        lineNumber: 329,
         columnNumber: 13
       }) }, `${d.number}-${idx}`, false, {
         fileName: "<stdin>",
-        lineNumber: 443,
+        lineNumber: 328,
         columnNumber: 11
       }) : null
     )
   ] }, void 0, true, {
     fileName: "<stdin>",
-    lineNumber: 324,
+    lineNumber: 202,
     columnNumber: 5
   });
 };
