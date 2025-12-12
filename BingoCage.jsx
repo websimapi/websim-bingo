@@ -313,67 +313,43 @@ function BingoCage({
     if (!autoSpin) {
       setTimeout(() => {
         const s2 = stateRef.current;
-        if (s2) s2.spinning = false;
+        if (s2) {
+          s2.spinning = false;
+          drawRandomBall();
+        }
       }, 1500 + Math.random() * 1e3);
     }
   };
-  return /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: [
-    /* @__PURE__ */ jsxDEV(
-      "div",
-      {
-        ref: mountRef,
-        onClick: () => {
-          if (tappable) handleTap();
-        },
-        onTouchStart: () => {
-          if (tappable) handleTap();
-        },
-        style: {
-          width,
-          height,
-          borderRadius: 12,
-          overflow: "hidden",
-          touchAction: "manipulation",
-          cursor: tappable ? "pointer" : "default"
-        }
+  return /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: /* @__PURE__ */ jsxDEV(
+    "div",
+    {
+      ref: mountRef,
+      onClick: () => {
+        if (tappable) handleTap();
       },
-      void 0,
-      false,
-      {
-        fileName: "<stdin>",
-        lineNumber: 461,
-        columnNumber: 7
+      onTouchStart: () => {
+        if (tappable) handleTap();
       },
-      this
-    ),
-    tappable && /* @__PURE__ */ jsxDEV(
-      "button",
-      {
-        type: "button",
-        onClick: drawRandomBall,
-        style: {
-          marginTop: 6,
-          padding: "4px 10px",
-          borderRadius: 8,
-          border: "none",
-          background: "#ff6b6b",
-          color: "#fff",
-          fontSize: 12
-        },
-        children: "Draw Ball"
-      },
-      void 0,
-      false,
-      {
-        fileName: "<stdin>",
-        lineNumber: 475,
-        columnNumber: 9
-      },
-      this
-    )
-  ] }, void 0, true, {
+      style: {
+        width,
+        height,
+        borderRadius: 12,
+        overflow: "hidden",
+        touchAction: "manipulation",
+        cursor: tappable ? "pointer" : "default"
+      }
+    },
+    void 0,
+    false,
+    {
+      fileName: "<stdin>",
+      lineNumber: 465,
+      columnNumber: 7
+    },
+    this
+  ) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 460,
+    lineNumber: 464,
     columnNumber: 5
   }, this);
 }
