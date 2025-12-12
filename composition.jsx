@@ -220,9 +220,7 @@ const BingoCardClip = ({ match = {} }) => {
                 autoSpin: false,
                 controlledSpin: isSpinningNow,
                 drawnNumbers,
-                frame,
-                fps: 30,
-                seed: 42
+                frameForRender: frame
               },
               void 0,
               false,
@@ -265,7 +263,7 @@ const BingoCardClip = ({ match = {} }) => {
                     false,
                     {
                       fileName: "<stdin>",
-                      lineNumber: 242,
+                      lineNumber: 240,
                       columnNumber: 13
                     }
                   ),
@@ -282,7 +280,7 @@ const BingoCardClip = ({ match = {} }) => {
                       children: [
                         replayDraws.length === 0 && /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 24, color: "#777", marginTop: 20 }, children: "Ready" }, void 0, false, {
                           fileName: "<stdin>",
-                          lineNumber: 266,
+                          lineNumber: 264,
                           columnNumber: 17
                         }),
                         replayDraws.map((d, idx) => {
@@ -307,12 +305,12 @@ const BingoCardClip = ({ match = {} }) => {
                               children: [
                                 /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 32, fontWeight: 800, color: "#555", lineHeight: 1, marginTop: 4 }, children: letter }, void 0, false, {
                                   fileName: "<stdin>",
-                                  lineNumber: 288,
+                                  lineNumber: 286,
                                   columnNumber: 20
                                 }),
                                 /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 34, fontWeight: 900, lineHeight: 1, marginTop: -2 }, children: d.number }, void 0, false, {
                                   fileName: "<stdin>",
-                                  lineNumber: 289,
+                                  lineNumber: 287,
                                   columnNumber: 20
                                 })
                               ]
@@ -321,7 +319,7 @@ const BingoCardClip = ({ match = {} }) => {
                             true,
                             {
                               fileName: "<stdin>",
-                              lineNumber: 273,
+                              lineNumber: 271,
                               columnNumber: 17
                             }
                           );
@@ -332,7 +330,7 @@ const BingoCardClip = ({ match = {} }) => {
                     true,
                     {
                       fileName: "<stdin>",
-                      lineNumber: 256,
+                      lineNumber: 254,
                       columnNumber: 13
                     }
                   )
@@ -342,7 +340,7 @@ const BingoCardClip = ({ match = {} }) => {
               true,
               {
                 fileName: "<stdin>",
-                lineNumber: 230,
+                lineNumber: 228,
                 columnNumber: 11
               }
             )
@@ -368,18 +366,18 @@ const BingoCardClip = ({ match = {} }) => {
                 false,
                 {
                   fileName: "<stdin>",
-                  lineNumber: 312,
+                  lineNumber: 310,
                   columnNumber: 19
                 }
               );
             })
           ) }, void 0, false, {
             fileName: "<stdin>",
-            lineNumber: 298,
+            lineNumber: 296,
             columnNumber: 11
           }) }, void 0, false, {
             fileName: "<stdin>",
-            lineNumber: 296,
+            lineNumber: 294,
             columnNumber: 9
           })
         ]
@@ -395,11 +393,11 @@ const BingoCardClip = ({ match = {} }) => {
     replayDraws.map(
       (d, idx) => d.audioUrl ? /* @__PURE__ */ jsxDEV(Sequence, { from: d.frame, children: /* @__PURE__ */ jsxDEV(Audio, { src: d.audioUrl }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 332,
+        lineNumber: 330,
         columnNumber: 13
       }) }, `${d.number}-${idx}`, false, {
         fileName: "<stdin>",
-        lineNumber: 331,
+        lineNumber: 329,
         columnNumber: 11
       }) : null
     )
