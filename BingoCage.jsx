@@ -1,1 +1,457 @@
-{"content":"import React, { useRef, useEffect, useMemo, useState } from \"react\";\nimport * as THREE from \"three\";\n\n// Seeded random for deterministic ball placement\nfunction mulberry32(a) {\n  return function() {\n    var t = a += 0x6D2B79F5;\n    t = Math.imul(t ^ t >>> 15, t | 1);\n    t ^= t + Math.imul(t ^ t >>> 7, t | 61);\n    return ((t ^ t >>> 14) >>> 0) / 4294967296;\n  }\n}\n\n// Larger Physics Constants\nconst BALL_RADIUS = 34; // Increased\nconst CAGE_RADIUS = 280; // Increased significantly\nconst GRAVITY = new THREE.Vector3(0, -4500.0, 0); // Stronger gravity for snappy movement\nconst RESTITUTION = 0.6; \nconst CAGE_RESTITUTION = 0.3;\nconst DAMPING = 0.992;\nconst SLEEP_DAMPING = 0.95;\n\n// Physics Solver\nfunction runPhysicsStep(balls, cageObj, dt, forceActive = false) {\n  const { rotationSpeed, cageY, rotationX } = cageObj;\n  \n  // Update cage rotation\n  const nextRotationX = rotationX + rotationSpeed * dt;\n  cageObj.rotationX = nextRotationX;\n\n  const R_inner = CAGE_RADIUS - (BALL_RADIUS + 2);\n  const R_hard = CAGE_RADIUS - BALL_RADIUS + 4;\n  const cagePos = new THREE.Vector3(0, cageY, 0);\n  \n  const rSum = BALL_RADIUS * 2;\n  const rSumSq = rSum * rSum;\n  \n  let maxVelSq = 0;\n  const activeBalls = [];\n  \n  // 1. Integration & Wall Collisions\n  for (let b of balls) {\n    if (b.drawn) continue;\n    \n    // Apply gravity\n    b.vel.x += GRAVITY.x * dt;\n    b.vel.y += GRAVITY.y * dt;\n    b.vel.z += GRAVITY.z * dt;\n    b.vel.multiplyScalar(rotationSpeed > 0.1 ? DAMPING : SLEEP_DAMPING);\n    \n    b.pos.x += b.vel.x * dt;\n    b.pos.y += b.vel.y * dt;\n    b.pos.z += b.vel.z * dt;\n    \n    // Wall Collision\n    const dx = b.pos.x - cagePos.x;\n    const dy = b.pos.y - cagePos.y;\n    const dz = b.pos.z - cagePos.z;\n    const distSq = dx*dx + dy*dy + dz*dz;\n    \n    if (distSq > R_inner * R_inner) {\n       const dist = Math.sqrt(distSq);\n       const invDist = 1 / dist;\n       const nx = dx * invDist;\n       const ny = dy * invDist;\n       const nz = dz * invDist;\n       \n       const pen = dist - R_inner;\n       b.pos.x -= nx * pen;\n       b.pos.y -= ny * pen;\n       b.pos.z -= nz * pen;\n       \n       const vDotN = b.vel.x*nx + b.vel.y*ny + b.vel.z*nz;\n       if (vDotN > 0) {\n          // Tangential wall velocity due to rotation about X axis\n          const vWallY = -rotationSpeed * dz;\n          const vWallZ = rotationSpeed * dy;\n          \n          const vRelX = b.vel.x;\n          const vRelY = b.vel.y - vWallY;\n          const vRelZ = b.vel.z - vWallZ;\n          \n          const vRelDotN = vRelX*nx + vRelY*ny + vRelZ*nz;\n          const j = -(1 + CAGE_RESTITUTION) * vRelDotN;\n          \n          b.vel.x += nx * j;\n          b.vel.y += ny * j;\n          b.vel.z += nz * j;\n          \n          // Friction / Spin influence\n          if (rotationSpeed > 0.1) {\n            b.vel.y += vWallY * 0.3;\n            b.vel.z += vWallZ * 0.3;\n          }\n       }\n    }\n\n    // Hard clamp to prevent escape\n    const dx2 = b.pos.x - cagePos.x;\n    const dy2 = b.pos.y - cagePos.y;\n    const dz2 = b.pos.z - cagePos.z;\n    const distSq2 = dx2*dx2 + dy2*dy2 + dz2*dz2;\n    if (distSq2 > R_hard * R_hard) {\n        const dist2 = Math.sqrt(distSq2);\n        const factor = (R_hard / dist2);\n        b.pos.x = cagePos.x + dx2 * factor;\n        b.pos.y = cagePos.y + dy2 * factor;\n        b.pos.z = cagePos.z + dz2 * factor;\n        \n        // Kill outward velocity\n        const nx = dx2 / dist2;\n        const ny = dy2 / dist2;\n        const nz = dz2 / dist2;\n        const vDot = b.vel.x*nx + b.vel.y*ny + b.vel.z*nz;\n        if (vDot > 0) {\n           b.vel.x -= nx * vDot;\n           b.vel.y -= ny * vDot;\n           b.vel.z -= nz * vDot;\n        }\n    }\n    \n    if (b.vel.lengthSq() > 0.1 || rotationSpeed > 0.1 || forceActive) {\n      activeBalls.push(b);\n    }\n  }\n\n  // 2. Ball-Ball Collision\n  const iterations = 3; \n  for (let k = 0; k < iterations; k++) {\n    for (let i = 0; i < activeBalls.length; i++) {\n      const A = activeBalls[i];\n      for (let j = i + 1; j < activeBalls.length; j++) {\n        const B = activeBalls[j];\n        \n        const dx = A.pos.x - B.pos.x;\n        const dy = A.pos.y - B.pos.y;\n        const dz = A.pos.z - B.pos.z;\n        const distSq = dx*dx + dy*dy + dz*dz;\n        \n        if (distSq < rSumSq && distSq > 0.0001) {\n          const dist = Math.sqrt(distSq);\n          const invDist = 1 / dist;\n          const nx = dx * invDist;\n          const ny = dy * invDist;\n          const nz = dz * invDist;\n          \n          const pen = (rSum - dist) * 0.5;\n          A.pos.x += nx * pen;\n          A.pos.y += ny * pen;\n          A.pos.z += nz * pen;\n          \n          B.pos.x -= nx * pen;\n          B.pos.y -= ny * pen;\n          B.pos.z -= nz * pen;\n          \n          if (k === 0) {\n             const dvx = A.vel.x - B.vel.x;\n             const dvy = A.vel.y - B.vel.y;\n             const dvz = A.vel.z - B.vel.z;\n             const vn = dvx*nx + dvy*ny + dvz*nz;\n             if (vn < 0) {\n                const impulse = -(1 + RESTITUTION) * vn * 0.5;\n                A.vel.x += nx * impulse;\n                A.vel.y += ny * impulse;\n                A.vel.z += nz * impulse;\n                \n                B.vel.x -= nx * impulse;\n                B.vel.y -= ny * impulse;\n                B.vel.z -= nz * impulse;\n             }\n          }\n        }\n      }\n    }\n  }\n}\n\n// Pre-bake simulation for replay\nfunction bakeSimulationData(seed, durationFrames, fps, spinWindows, draws) {\n  const prng = mulberry32(seed);\n  const balls = [];\n  const cageY = 0; \n  // Initialize balls\n  const radiusLimit = CAGE_RADIUS - (BALL_RADIUS + 8);\n  for (let i = 0; i < 75; i++) {\n     const phi = Math.acos(-1 + (2 * i) / 75);\n     const theta = Math.sqrt(75 * Math.PI) * phi;\n     const rDist = radiusLimit * 0.8;\n     const x = rDist * Math.sin(phi) * Math.cos(theta) + (prng()-0.5)*20;\n     const y = rDist * Math.sin(phi) * Math.sin(theta) + (prng()-0.5)*20;\n     const z = rDist * Math.cos(phi) + (prng()-0.5)*20;\n     balls.push({\n       pos: new THREE.Vector3(x, cageY + y, z),\n       vel: new THREE.Vector3((prng()-0.5)*10, (prng()-0.5)*10, (prng()-0.5)*10),\n       number: i + 1,\n       drawn: false\n     });\n  }\n  \n  const cageObj = { rotationSpeed: 0, cageY, rotationX: 0 };\n  const framesData = [];\n  const dt = 1 / 60; // Physics Tick\n  // Render steps per frame\n  const steps = Math.ceil(60 / fps); \n  \n  for (let f = 0; f <= durationFrames; f++) {\n      // 1. Check spin\n      const isSpinning = spinWindows.some(w => f >= w.startFrame && f <= w.endFrame);\n      // 2. Check draw\n      const drawnInFrame = draws.filter(d => d.frame === f).map(d => d.number);\n      drawnInFrame.forEach(n => {\n         const b = balls.find(ball => ball.number === n);\n         if (b) { b.drawn = true; b.pos.set(0, -5000, 0); }\n      });\n\n      // Target speed\n      const targetSpeed = isSpinning ? 8.0 : 0.0;\n      \n      // Run physics sub-steps\n      for (let s = 0; s < steps; s++) {\n        if (targetSpeed > cageObj.rotationSpeed) {\n           cageObj.rotationSpeed = Math.min(targetSpeed, cageObj.rotationSpeed + dt * 5.0);\n        } else {\n           cageObj.rotationSpeed = Math.max(targetSpeed, cageObj.rotationSpeed - dt * 2.5);\n        }\n        \n        runPhysicsStep(balls, cageObj, dt, isSpinning);\n      }\n      \n      // Snapshot\n      const snapshot = {\n         rotationX: cageObj.rotationX,\n         balls: balls.map(b => ({ x: b.pos.x, y: b.pos.y, z: b.pos.z, drawn: b.drawn }))\n      };\n      framesData.push(snapshot);\n  }\n  return framesData;\n}\n\n\n// BingoCage Component\nexport default function BingoCage({\n  width = 560,\n  height = 420,\n  tappable = true,\n  autoSpin = false,\n  onSpinStart,\n  onBallDraw,\n  controlledSpin = null,\n  drawnNumbers = [], \n  \n  // Replay\n  currentFrame = null,\n  replaySpinWindows = [],\n  replayDraws = [],\n  seed = 1337,\n  fps = 30\n}) {\n  const mountRef = useRef(null);\n  const rafRef = useRef(null);\n  const sceneRef = useRef(null);\n  \n  // Memoize Simulation Data for Rendering (ONLY if currentFrame is passed)\n  const simulationData = useMemo(() => {\n    if (currentFrame === null) return null;\n    // Calculate max needed frames from windows\n    let maxF = 150;\n    if (replaySpinWindows.length) maxF = Math.max(maxF, ...replaySpinWindows.map(w => w.endFrame + 30));\n    if (replayDraws.length) maxF = Math.max(maxF, ...replayDraws.map(d => d.frame + 30));\n    // Default buffer\n    maxF = Math.max(maxF, 900); // at least 30s buffer\n    return bakeSimulationData(seed, maxF, fps, replaySpinWindows, replayDraws);\n  }, [currentFrame !== null, seed, JSON.stringify(replaySpinWindows), JSON.stringify(replayDraws)]);\n\n  // Initialize Scene\n  useEffect(() => {\n    const mount = mountRef.current;\n    if (!mount) return;\n\n    const scene = new THREE.Scene();\n    const cageY = 0; // Centered vertically in view\n    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 4000);\n    camera.position.set(0, cageY, 1200); // Moved back for larger cage\n    camera.lookAt(0, cageY, 0);\n\n    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });\n    renderer.setSize(width, height);\n    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));\n    mount.appendChild(renderer.domElement);\n\n    const dir = new THREE.DirectionalLight(0xffffff, 1.2);\n    dir.position.set(100, 300, 200);\n    scene.add(dir);\n    scene.add(new THREE.AmbientLight(0xffffff, 0.7));\n\n    const cageGroup = new THREE.Group();\n    cageGroup.position.y = cageY;\n    scene.add(cageGroup);\n    const wireGroup = new THREE.Group();\n    cageGroup.add(wireGroup);\n\n    const metalMat = new THREE.MeshStandardMaterial({ \n      color: 0xcccccc, metalness: 0.8, roughness: 0.2, side: THREE.DoubleSide\n    });\n    \n    // Build Cage\n    const R = CAGE_RADIUS;\n    const numHoops = 24; \n    const hoopGeo = new THREE.TorusGeometry(R, 2.5, 6, 48); // Thicker wires\n    for (let i = 0; i < numHoops; i++) {\n      const hoop = new THREE.Mesh(hoopGeo, metalMat);\n      hoop.rotation.x = (Math.PI * i) / numHoops;\n      wireGroup.add(hoop);\n    }\n    // Horizontal rings\n    const numParallels = 12; \n    for (let i = 1; i < numParallels; i++) {\n      const theta = -Math.PI / 2 + (Math.PI * i) / numParallels;\n      const rRing = R * Math.cos(theta);\n      const xRing = R * Math.sin(theta);\n      if (rRing > 10) {\n        const ringGeo = new THREE.TorusGeometry(rRing, 2.5, 6, 48);\n        const ring = new THREE.Mesh(ringGeo, metalMat);\n        ring.rotation.y = Math.PI / 2;\n        ring.position.x = xRing;\n        wireGroup.add(ring);\n      }\n    }\n    // Hubs\n    const hubGeo = new THREE.CylinderGeometry(15, 15, 20, 24);\n    const hubLeft = new THREE.Mesh(hubGeo, metalMat);\n    hubLeft.rotation.z = Math.PI / 2;\n    hubLeft.position.x = -R - 10;\n    wireGroup.add(hubLeft);\n    const hubRight = new THREE.Mesh(hubGeo, metalMat);\n    hubRight.rotation.z = Math.PI / 2;\n    hubRight.position.x = R + 10;\n    wireGroup.add(hubRight);\n\n    // Balls\n    const ballGeom = new THREE.SphereGeometry(BALL_RADIUS, 32, 24); // Smoother\n    const ballBaseMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.1, roughness: 0.3 });  \n    const groupColors = [0xffadad, 0xadd6ff, 0xfff5ad, 0xb8ffad, 0xe0adff]; \n    const ballMeshes = [];\n\n    for (let i = 0; i < 75; i++) {\n      const number = i + 1;\n      const group = Math.floor((number - 1) / 15);\n      const mat = ballBaseMat.clone();\n      mat.color.setHex(groupColors[group % 5]); \n      const m = new THREE.Mesh(ballGeom, mat);\n      \n      const label = number.toString();\n      const canvas = document.createElement(\"canvas\");\n      canvas.width = 128; canvas.height = 128;\n      const ctx = canvas.getContext(\"2d\");\n      ctx.fillStyle = \"#ffffff\";\n      ctx.beginPath(); ctx.arc(64, 64, 60, 0, Math.PI * 2); ctx.fill();\n      ctx.strokeStyle = \"#\" + new THREE.Color(groupColors[group%5]).getHexString();\n      ctx.lineWidth = 8; ctx.stroke();\n      ctx.fillStyle = \"#111\";\n      ctx.font = \"bold 64px Arial\";\n      ctx.textAlign = \"center\"; ctx.textBaseline = \"middle\";\n      ctx.fillText(label, 64, 68);\n      const tex = new THREE.CanvasTexture(canvas);\n      tex.minFilter = THREE.LinearFilter;\n      const labelMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });\n      const labelPlane = new THREE.Mesh(new THREE.PlaneGeometry(BALL_RADIUS * 1.8, BALL_RADIUS * 1.8), labelMat);\n      labelPlane.position.set(0, 0, BALL_RADIUS + 0.1);\n      m.add(labelPlane);\n      \n      scene.add(m);\n      ballMeshes.push({ mesh: m, labelPlane, number });\n    }\n\n    sceneRef.current = {\n      scene, camera, renderer, wireGroup, ballMeshes,\n      physicsState: {\n         balls: [], // populated for interactive\n         cageObj: { rotationSpeed: 0, cageY: 0, rotationX: 0 }\n      },\n      lastTime: 0,\n      acc: 0\n    };\n    \n    // Init physics for Interactive mode\n    if (currentFrame === null) {\n       const prng = mulberry32(seed);\n       const pBalls = [];\n       const radiusLimit = CAGE_RADIUS - (BALL_RADIUS + 8);\n       for (let i = 0; i < 75; i++) {\n          const phi = Math.acos(-1 + (2 * i) / 75);\n          const theta = Math.sqrt(75 * Math.PI) * phi;\n          const rDist = radiusLimit * 0.8;\n          pBalls.push({\n             pos: new THREE.Vector3(\n                rDist * Math.sin(phi) * Math.cos(theta) + (prng()-0.5)*20,\n                rDist * Math.sin(phi) * Math.sin(theta) + (prng()-0.5)*20,\n                rDist * Math.cos(phi) + (prng()-0.5)*20\n             ),\n             vel: new THREE.Vector3((prng()-0.5)*10,(prng()-0.5)*10,(prng()-0.5)*10),\n             number: i+1,\n             drawn: false\n          });\n       }\n       sceneRef.current.physicsState.balls = pBalls;\n       \n       // Start Loop\n       const animate = (time) => {\n          const s = sceneRef.current;\n          if (!s || !s.renderer) return;\n          \n          const now = time / 1000;\n          let dt = Math.min(0.05, now - (s.lastTime || now));\n          s.lastTime = now;\n          s.acc += dt;\n          \n          // Logic\n          const isSpinning = s.physicsState.cageObj.rotationSpeed > 0.1 || autoSpin || controlledSpin;\n          const targetSpeed = isSpinning ? 8.0 : 0.0;\n          const cage = s.physicsState.cageObj;\n          \n          while (s.acc >= 1/60) {\n             if (targetSpeed > cage.rotationSpeed) cage.rotationSpeed += 5.0 * (1/60);\n             else cage.rotationSpeed = Math.max(0, cage.rotationSpeed - 2.5 * (1/60));\n             \n             runPhysicsStep(s.physicsState.balls, cage, 1/60, isSpinning);\n             s.acc -= 1/60;\n          }\n\n          // Sync\n          s.wireGroup.rotation.x = cage.rotationX;\n          s.ballMeshes.forEach((bm, i) => {\n             const pb = s.physicsState.balls[i];\n             // Ext sync\n             if (drawnNumbers.includes(pb.number)) pb.drawn = true;\n             \n             if (pb.drawn) {\n                 bm.mesh.position.set(0, -5000, 0);\n             } else {\n                 bm.mesh.position.copy(pb.pos);\n                 bm.labelPlane.lookAt(s.camera.position);\n             }\n          });\n          \n          s.renderer.render(s.scene, s.camera);\n          rafRef.current = requestAnimationFrame(animate);\n       };\n       rafRef.current = requestAnimationFrame(animate);\n    }\n    \n    return () => {\n      cancelAnimationFrame(rafRef.current);\n      if (sceneRef.current && sceneRef.current.renderer) {\n        sceneRef.current.renderer.dispose();\n        mount.removeChild(sceneRef.current.renderer.domElement);\n      }\n    };\n  }, [width, height]);\n\n  // Render Loop for Replay (uses baked data)\n  useEffect(() => {\n    if (currentFrame === null || !simulationData || !sceneRef.current) return;\n    \n    const s = sceneRef.current;\n    const frameIdx = Math.floor(currentFrame);\n    const data = simulationData[Math.min(frameIdx, simulationData.length - 1)];\n    \n    if (data) {\n       s.wireGroup.rotation.x = data.rotationX;\n       s.ballMeshes.forEach((bm, i) => {\n          const bData = data.balls[i];\n          if (bData.drawn) {\n             bm.mesh.position.set(0, -5000, 0);\n          } else {\n             bm.mesh.position.set(bData.x, bData.y, bData.z);\n             bm.labelPlane.lookAt(s.camera.position);\n          }\n       });\n       s.renderer.render(s.scene, s.camera);\n    }\n  }, [currentFrame, simulationData]);\n\n  const handleTap = () => {\n     if (!tappable || currentFrame !== null) return;\n     if (onSpinStart) onSpinStart();\n     if (sceneRef.current) {\n        sceneRef.current.physicsState.cageObj.rotationSpeed = 10.0;\n        // Jiggle balls\n        sceneRef.current.physicsState.balls.forEach(b => {\n           b.vel.add(new THREE.Vector3((Math.random()-0.5)*100, Math.random()*100, (Math.random()-0.5)*100));\n        });\n        \n        // Auto draw logic for demo\n        if (!autoSpin) {\n          setTimeout(() => {\n             if(sceneRef.current) sceneRef.current.physicsState.cageObj.rotationSpeed = 0; // Decay\n          }, 2000);\n          \n          const iv = setInterval(() => {\n             if(!sceneRef.current) { clearInterval(iv); return; }\n             if(sceneRef.current.physicsState.cageObj.rotationSpeed < 1.0) {\n                clearInterval(iv);\n                const undrawn = sceneRef.current.physicsState.balls.filter(b => !b.drawn);\n                if (undrawn.length) {\n                   const pick = undrawn[Math.floor(Math.random()*undrawn.length)];\n                   pick.drawn = true;\n                   if (onBallDraw) onBallDraw(pick.number);\n                }\n             }\n          }, 100);\n        }\n     }\n  };\n\n  return (\n    <div\n      ref={mountRef}\n      onClick={handleTap}\n      style={{\n        width, height,\n        borderRadius: 12, overflow: \"hidden\",\n        touchAction: \"manipulation\",\n        cursor: tappable ? \"pointer\" : \"default\",\n      }}\n    />\n  );\n}\n\n  // Interactive Tap\n  const handleTap = () => {\n    const s = stateRef.current;\n    if (!s || currentFrame !== null) return;\n    \n    if (typeof onSpinStart === \"function\") onSpinStart();\n    \n    s.spinning = true;\n    s.rotationSpeed = Math.max(4.0, s.rotationSpeed + 4);\n    s.balls.forEach((b) => {\n       b.vel.y += Math.random() * 50; \n       b.vel.x += (Math.random()-0.5) * 50;\n       b.vel.z += (Math.random()-0.5) * 50;\n    });\n    \n    if (!autoSpin) {\n      setTimeout(() => {\n        if (stateRef.current) stateRef.current.spinning = false;\n      }, 1500 + Math.random() * 1000);\n      \n      const checkInterval = setInterval(() => {\n        const s2 = stateRef.current;\n        if (!s2) { clearInterval(checkInterval); return; }\n        if (s2.rotationSpeed <= 0.1) {\n          clearInterval(checkInterval);\n          const available = s2.balls.filter((b) => !b.drawn);\n          if (available.length) {\n             const chosen = available[Math.floor(Math.random() * available.length)];\n             chosen.drawn = true;\n             // Animate out for interactive?\n             chosen.pos.set(s2.cageGroup.position.x, s2.cageGroup.position.y - s2.R - 14, s2.cageGroup.position.z + 40);\n             chosen.vel.set(0,0,0);\n             if (onBallDraw) onBallDraw(chosen.number);\n          }\n        }\n      }, 50);\n    }\n  };\n\n  return (\n    <div\n      ref={mountRef}\n      onClick={() => { if (tappable) handleTap(); }}\n      style={{\n        width, height,\n        borderRadius: 12, overflow: \"hidden\",\n        touchAction: \"manipulation\",\n        cursor: tappable ? \"pointer\" : \"default\",\n      }}\n    />\n  );\n}\n\n"}
+import { jsxDEV } from "react/jsx-dev-runtime";
+import React, { useRef, useEffect, useMemo, useState } from "react";
+import * as THREE from "three";
+function mulberry32(a) {
+  return function() {
+    var t = a += 1831565813;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const BALL_RADIUS = 34;
+const CAGE_RADIUS = 280;
+const GRAVITY = new THREE.Vector3(0, -4500, 0);
+const RESTITUTION = 0.6;
+const CAGE_RESTITUTION = 0.3;
+const DAMPING = 0.992;
+const SLEEP_DAMPING = 0.95;
+function runPhysicsStep(balls, cageObj, dt, forceActive = false) {
+  const { rotationSpeed, cageY, rotationX } = cageObj;
+  const nextRotationX = rotationX + rotationSpeed * dt;
+  cageObj.rotationX = nextRotationX;
+  const R_inner = CAGE_RADIUS - (BALL_RADIUS + 2);
+  const R_hard = CAGE_RADIUS - BALL_RADIUS + 4;
+  const cagePos = new THREE.Vector3(0, cageY, 0);
+  const rSum = BALL_RADIUS * 2;
+  const rSumSq = rSum * rSum;
+  let maxVelSq = 0;
+  const activeBalls = [];
+  for (let b of balls) {
+    if (b.drawn) continue;
+    b.vel.x += GRAVITY.x * dt;
+    b.vel.y += GRAVITY.y * dt;
+    b.vel.z += GRAVITY.z * dt;
+    b.vel.multiplyScalar(rotationSpeed > 0.1 ? DAMPING : SLEEP_DAMPING);
+    b.pos.x += b.vel.x * dt;
+    b.pos.y += b.vel.y * dt;
+    b.pos.z += b.vel.z * dt;
+    const dx = b.pos.x - cagePos.x;
+    const dy = b.pos.y - cagePos.y;
+    const dz = b.pos.z - cagePos.z;
+    const distSq = dx * dx + dy * dy + dz * dz;
+    if (distSq > R_inner * R_inner) {
+      const dist = Math.sqrt(distSq);
+      const invDist = 1 / dist;
+      const nx = dx * invDist;
+      const ny = dy * invDist;
+      const nz = dz * invDist;
+      const pen = dist - R_inner;
+      b.pos.x -= nx * pen;
+      b.pos.y -= ny * pen;
+      b.pos.z -= nz * pen;
+      const vDotN = b.vel.x * nx + b.vel.y * ny + b.vel.z * nz;
+      if (vDotN > 0) {
+        const vWallY = -rotationSpeed * dz;
+        const vWallZ = rotationSpeed * dy;
+        const vRelX = b.vel.x;
+        const vRelY = b.vel.y - vWallY;
+        const vRelZ = b.vel.z - vWallZ;
+        const vRelDotN = vRelX * nx + vRelY * ny + vRelZ * nz;
+        const j = -(1 + CAGE_RESTITUTION) * vRelDotN;
+        b.vel.x += nx * j;
+        b.vel.y += ny * j;
+        b.vel.z += nz * j;
+        if (rotationSpeed > 0.1) {
+          b.vel.y += vWallY * 0.3;
+          b.vel.z += vWallZ * 0.3;
+        }
+      }
+    }
+    const dx2 = b.pos.x - cagePos.x;
+    const dy2 = b.pos.y - cagePos.y;
+    const dz2 = b.pos.z - cagePos.z;
+    const distSq2 = dx2 * dx2 + dy2 * dy2 + dz2 * dz2;
+    if (distSq2 > R_hard * R_hard) {
+      const dist2 = Math.sqrt(distSq2);
+      const factor = R_hard / dist2;
+      b.pos.x = cagePos.x + dx2 * factor;
+      b.pos.y = cagePos.y + dy2 * factor;
+      b.pos.z = cagePos.z + dz2 * factor;
+      const nx = dx2 / dist2;
+      const ny = dy2 / dist2;
+      const nz = dz2 / dist2;
+      const vDot = b.vel.x * nx + b.vel.y * ny + b.vel.z * nz;
+      if (vDot > 0) {
+        b.vel.x -= nx * vDot;
+        b.vel.y -= ny * vDot;
+        b.vel.z -= nz * vDot;
+      }
+    }
+    if (b.vel.lengthSq() > 0.1 || rotationSpeed > 0.1 || forceActive) {
+      activeBalls.push(b);
+    }
+  }
+  const iterations = 3;
+  for (let k = 0; k < iterations; k++) {
+    for (let i = 0; i < activeBalls.length; i++) {
+      const A = activeBalls[i];
+      for (let j = i + 1; j < activeBalls.length; j++) {
+        const B = activeBalls[j];
+        const dx = A.pos.x - B.pos.x;
+        const dy = A.pos.y - B.pos.y;
+        const dz = A.pos.z - B.pos.z;
+        const distSq = dx * dx + dy * dy + dz * dz;
+        if (distSq < rSumSq && distSq > 1e-4) {
+          const dist = Math.sqrt(distSq);
+          const invDist = 1 / dist;
+          const nx = dx * invDist;
+          const ny = dy * invDist;
+          const nz = dz * invDist;
+          const pen = (rSum - dist) * 0.5;
+          A.pos.x += nx * pen;
+          A.pos.y += ny * pen;
+          A.pos.z += nz * pen;
+          B.pos.x -= nx * pen;
+          B.pos.y -= ny * pen;
+          B.pos.z -= nz * pen;
+          if (k === 0) {
+            const dvx = A.vel.x - B.vel.x;
+            const dvy = A.vel.y - B.vel.y;
+            const dvz = A.vel.z - B.vel.z;
+            const vn = dvx * nx + dvy * ny + dvz * nz;
+            if (vn < 0) {
+              const impulse = -(1 + RESTITUTION) * vn * 0.5;
+              A.vel.x += nx * impulse;
+              A.vel.y += ny * impulse;
+              A.vel.z += nz * impulse;
+              B.vel.x -= nx * impulse;
+              B.vel.y -= ny * impulse;
+              B.vel.z -= nz * impulse;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+function bakeSimulationData(seed, durationFrames, fps, spinWindows, draws) {
+  const prng = mulberry32(seed);
+  const balls = [];
+  const cageY = 0;
+  const radiusLimit = CAGE_RADIUS - (BALL_RADIUS + 8);
+  for (let i = 0; i < 75; i++) {
+    const phi = Math.acos(-1 + 2 * i / 75);
+    const theta = Math.sqrt(75 * Math.PI) * phi;
+    const rDist = radiusLimit * 0.8;
+    const x = rDist * Math.sin(phi) * Math.cos(theta) + (prng() - 0.5) * 20;
+    const y = rDist * Math.sin(phi) * Math.sin(theta) + (prng() - 0.5) * 20;
+    const z = rDist * Math.cos(phi) + (prng() - 0.5) * 20;
+    balls.push({
+      pos: new THREE.Vector3(x, cageY + y, z),
+      vel: new THREE.Vector3((prng() - 0.5) * 10, (prng() - 0.5) * 10, (prng() - 0.5) * 10),
+      number: i + 1,
+      drawn: false
+    });
+  }
+  const cageObj = { rotationSpeed: 0, cageY, rotationX: 0 };
+  const framesData = [];
+  const dt = 1 / 60;
+  const steps = Math.ceil(60 / fps);
+  for (let f = 0; f <= durationFrames; f++) {
+    const isSpinning = spinWindows.some((w) => f >= w.startFrame && f <= w.endFrame);
+    const drawnInFrame = draws.filter((d) => d.frame === f).map((d) => d.number);
+    drawnInFrame.forEach((n) => {
+      const b = balls.find((ball) => ball.number === n);
+      if (b) {
+        b.drawn = true;
+        b.pos.set(0, -5e3, 0);
+      }
+    });
+    const targetSpeed = isSpinning ? 8 : 0;
+    for (let s = 0; s < steps; s++) {
+      if (targetSpeed > cageObj.rotationSpeed) {
+        cageObj.rotationSpeed = Math.min(targetSpeed, cageObj.rotationSpeed + dt * 5);
+      } else {
+        cageObj.rotationSpeed = Math.max(targetSpeed, cageObj.rotationSpeed - dt * 2.5);
+      }
+      runPhysicsStep(balls, cageObj, dt, isSpinning);
+    }
+    const snapshot = {
+      rotationX: cageObj.rotationX,
+      balls: balls.map((b) => ({ x: b.pos.x, y: b.pos.y, z: b.pos.z, drawn: b.drawn }))
+    };
+    framesData.push(snapshot);
+  }
+  return framesData;
+}
+function BingoCage({
+  width = 560,
+  height = 420,
+  tappable = true,
+  autoSpin = false,
+  onSpinStart,
+  onBallDraw,
+  controlledSpin = null,
+  drawnNumbers = [],
+  // Replay
+  currentFrame = null,
+  replaySpinWindows = [],
+  replayDraws = [],
+  seed = 1337,
+  fps = 30
+}) {
+  const mountRef = useRef(null);
+  const rafRef = useRef(null);
+  const sceneRef = useRef(null);
+  const simulationData = useMemo(() => {
+    if (currentFrame === null) return null;
+    let maxF = 150;
+    if (replaySpinWindows.length) maxF = Math.max(maxF, ...replaySpinWindows.map((w) => w.endFrame + 30));
+    if (replayDraws.length) maxF = Math.max(maxF, ...replayDraws.map((d) => d.frame + 30));
+    maxF = Math.max(maxF, 900);
+    return bakeSimulationData(seed, maxF, fps, replaySpinWindows, replayDraws);
+  }, [currentFrame !== null, seed, JSON.stringify(replaySpinWindows), JSON.stringify(replayDraws)]);
+  useEffect(() => {
+    const mount = mountRef.current;
+    if (!mount) return;
+    const scene = new THREE.Scene();
+    const cageY = 0;
+    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 4e3);
+    camera.position.set(0, cageY, 1200);
+    camera.lookAt(0, cageY, 0);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    mount.appendChild(renderer.domElement);
+    const dir = new THREE.DirectionalLight(16777215, 1.2);
+    dir.position.set(100, 300, 200);
+    scene.add(dir);
+    scene.add(new THREE.AmbientLight(16777215, 0.7));
+    const cageGroup = new THREE.Group();
+    cageGroup.position.y = cageY;
+    scene.add(cageGroup);
+    const wireGroup = new THREE.Group();
+    cageGroup.add(wireGroup);
+    const metalMat = new THREE.MeshStandardMaterial({
+      color: 13421772,
+      metalness: 0.8,
+      roughness: 0.2,
+      side: THREE.DoubleSide
+    });
+    const R = CAGE_RADIUS;
+    const numHoops = 24;
+    const hoopGeo = new THREE.TorusGeometry(R, 2.5, 6, 48);
+    for (let i = 0; i < numHoops; i++) {
+      const hoop = new THREE.Mesh(hoopGeo, metalMat);
+      hoop.rotation.x = Math.PI * i / numHoops;
+      wireGroup.add(hoop);
+    }
+    const numParallels = 12;
+    for (let i = 1; i < numParallels; i++) {
+      const theta = -Math.PI / 2 + Math.PI * i / numParallels;
+      const rRing = R * Math.cos(theta);
+      const xRing = R * Math.sin(theta);
+      if (rRing > 10) {
+        const ringGeo = new THREE.TorusGeometry(rRing, 2.5, 6, 48);
+        const ring = new THREE.Mesh(ringGeo, metalMat);
+        ring.rotation.y = Math.PI / 2;
+        ring.position.x = xRing;
+        wireGroup.add(ring);
+      }
+    }
+    const hubGeo = new THREE.CylinderGeometry(15, 15, 20, 24);
+    const hubLeft = new THREE.Mesh(hubGeo, metalMat);
+    hubLeft.rotation.z = Math.PI / 2;
+    hubLeft.position.x = -R - 10;
+    wireGroup.add(hubLeft);
+    const hubRight = new THREE.Mesh(hubGeo, metalMat);
+    hubRight.rotation.z = Math.PI / 2;
+    hubRight.position.x = R + 10;
+    wireGroup.add(hubRight);
+    const ballGeom = new THREE.SphereGeometry(BALL_RADIUS, 32, 24);
+    const ballBaseMat = new THREE.MeshStandardMaterial({ color: 16777215, metalness: 0.1, roughness: 0.3 });
+    const groupColors = [16756141, 11392767, 16774573, 12124077, 14724607];
+    const ballMeshes = [];
+    for (let i = 0; i < 75; i++) {
+      const number = i + 1;
+      const group = Math.floor((number - 1) / 15);
+      const mat = ballBaseMat.clone();
+      mat.color.setHex(groupColors[group % 5]);
+      const m = new THREE.Mesh(ballGeom, mat);
+      const label = number.toString();
+      const canvas = document.createElement("canvas");
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(64, 64, 60, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#" + new THREE.Color(groupColors[group % 5]).getHexString();
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.fillStyle = "#111";
+      ctx.font = "bold 64px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, 64, 68);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.minFilter = THREE.LinearFilter;
+      const labelMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+      const labelPlane = new THREE.Mesh(new THREE.PlaneGeometry(BALL_RADIUS * 1.8, BALL_RADIUS * 1.8), labelMat);
+      labelPlane.position.set(0, 0, BALL_RADIUS + 0.1);
+      m.add(labelPlane);
+      scene.add(m);
+      ballMeshes.push({ mesh: m, labelPlane, number });
+    }
+    sceneRef.current = {
+      scene,
+      camera,
+      renderer,
+      wireGroup,
+      ballMeshes,
+      physicsState: {
+        balls: [],
+        // populated for interactive
+        cageObj: { rotationSpeed: 0, cageY: 0, rotationX: 0 }
+      },
+      lastTime: 0,
+      acc: 0
+    };
+    if (currentFrame === null) {
+      const prng = mulberry32(seed);
+      const pBalls = [];
+      const radiusLimit = CAGE_RADIUS - (BALL_RADIUS + 8);
+      for (let i = 0; i < 75; i++) {
+        const phi = Math.acos(-1 + 2 * i / 75);
+        const theta = Math.sqrt(75 * Math.PI) * phi;
+        const rDist = radiusLimit * 0.8;
+        pBalls.push({
+          pos: new THREE.Vector3(
+            rDist * Math.sin(phi) * Math.cos(theta) + (prng() - 0.5) * 20,
+            rDist * Math.sin(phi) * Math.sin(theta) + (prng() - 0.5) * 20,
+            rDist * Math.cos(phi) + (prng() - 0.5) * 20
+          ),
+          vel: new THREE.Vector3((prng() - 0.5) * 10, (prng() - 0.5) * 10, (prng() - 0.5) * 10),
+          number: i + 1,
+          drawn: false
+        });
+      }
+      sceneRef.current.physicsState.balls = pBalls;
+      const animate = (time) => {
+        const s = sceneRef.current;
+        if (!s || !s.renderer) return;
+        const now = time / 1e3;
+        let dt = Math.min(0.05, now - (s.lastTime || now));
+        s.lastTime = now;
+        s.acc += dt;
+        const isSpinning = s.physicsState.cageObj.rotationSpeed > 0.1 || autoSpin || controlledSpin;
+        const targetSpeed = isSpinning ? 8 : 0;
+        const cage = s.physicsState.cageObj;
+        while (s.acc >= 1 / 60) {
+          if (targetSpeed > cage.rotationSpeed) cage.rotationSpeed += 5 * (1 / 60);
+          else cage.rotationSpeed = Math.max(0, cage.rotationSpeed - 2.5 * (1 / 60));
+          runPhysicsStep(s.physicsState.balls, cage, 1 / 60, isSpinning);
+          s.acc -= 1 / 60;
+        }
+        s.wireGroup.rotation.x = cage.rotationX;
+        s.ballMeshes.forEach((bm, i) => {
+          const pb = s.physicsState.balls[i];
+          if (drawnNumbers.includes(pb.number)) pb.drawn = true;
+          if (pb.drawn) {
+            bm.mesh.position.set(0, -5e3, 0);
+          } else {
+            bm.mesh.position.copy(pb.pos);
+            bm.labelPlane.lookAt(s.camera.position);
+          }
+        });
+        s.renderer.render(s.scene, s.camera);
+        rafRef.current = requestAnimationFrame(animate);
+      };
+      rafRef.current = requestAnimationFrame(animate);
+    }
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      if (sceneRef.current && sceneRef.current.renderer) {
+        sceneRef.current.renderer.dispose();
+        mount.removeChild(sceneRef.current.renderer.domElement);
+      }
+    };
+  }, [width, height]);
+  useEffect(() => {
+    if (currentFrame === null || !simulationData || !sceneRef.current) return;
+    const s = sceneRef.current;
+    const frameIdx = Math.floor(currentFrame);
+    const data = simulationData[Math.min(frameIdx, simulationData.length - 1)];
+    if (data) {
+      s.wireGroup.rotation.x = data.rotationX;
+      s.ballMeshes.forEach((bm, i) => {
+        const bData = data.balls[i];
+        if (bData.drawn) {
+          bm.mesh.position.set(0, -5e3, 0);
+        } else {
+          bm.mesh.position.set(bData.x, bData.y, bData.z);
+          bm.labelPlane.lookAt(s.camera.position);
+        }
+      });
+      s.renderer.render(s.scene, s.camera);
+    }
+  }, [currentFrame, simulationData]);
+  const handleTap = () => {
+    if (!tappable || currentFrame !== null) return;
+    if (onSpinStart) onSpinStart();
+    if (sceneRef.current) {
+      sceneRef.current.physicsState.cageObj.rotationSpeed = 10;
+      sceneRef.current.physicsState.balls.forEach((b) => {
+        b.vel.add(new THREE.Vector3((Math.random() - 0.5) * 100, Math.random() * 100, (Math.random() - 0.5) * 100));
+      });
+      if (!autoSpin) {
+        setTimeout(() => {
+          if (sceneRef.current) sceneRef.current.physicsState.cageObj.rotationSpeed = 0;
+        }, 2e3);
+        const iv = setInterval(() => {
+          if (!sceneRef.current) {
+            clearInterval(iv);
+            return;
+          }
+          if (sceneRef.current.physicsState.cageObj.rotationSpeed < 1) {
+            clearInterval(iv);
+            const undrawn = sceneRef.current.physicsState.balls.filter((b) => !b.drawn);
+            if (undrawn.length) {
+              const pick = undrawn[Math.floor(Math.random() * undrawn.length)];
+              pick.drawn = true;
+              if (onBallDraw) onBallDraw(pick.number);
+            }
+          }
+        }, 100);
+      }
+    }
+  };
+  return /* @__PURE__ */ jsxDEV(
+    "div",
+    {
+      ref: mountRef,
+      onClick: handleTap,
+      style: {
+        width,
+        height,
+        borderRadius: 12,
+        overflow: "hidden",
+        touchAction: "manipulation",
+        cursor: tappable ? "pointer" : "default"
+      }
+    },
+    void 0,
+    false,
+    {
+      fileName: "<stdin>",
+      lineNumber: 517,
+      columnNumber: 5
+    },
+    this
+  );
+}
+export {
+  BingoCage as default
+};
