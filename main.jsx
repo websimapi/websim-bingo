@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { Player } from "@websim/remotion/player";
 import { BingoCardClip } from "./composition.jsx";
 import BingoCage from "./BingoCage.jsx";
+import { v4 as uuidv4 } from "uuid";
 const exampleCard = [
   ["1", "18", "31", "48", "63"],
   ["2", "16", "30", "52", "66"],
@@ -37,13 +38,13 @@ function HeaderSmall() {
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 21,
+      lineNumber: 22,
       columnNumber: 9
     },
     this
   )) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 19,
+    lineNumber: 20,
     columnNumber: 5
   }, this);
 }
@@ -51,20 +52,33 @@ function InteractiveApp() {
   const [actions, setActions] = useState([]);
   const [playerKey, setPlayerKey] = useState(0);
   const [isReplayMode, setIsReplayMode] = useState(false);
+  const [gameSeed] = useState(() => Math.floor(Math.random() * 1e6));
+  const [sessionStartTime] = useState(Date.now());
+  const physicsRecording = useRef({});
+  const getSafeFrame = (frame) => {
+    if (typeof frame === "number" && Number.isFinite(frame)) {
+      return Math.floor(frame);
+    }
+    const fb = Math.round((Date.now() - sessionStartTime) / 1e3 * 30);
+    return Number.isFinite(fb) ? fb : 0;
+  };
+  const handleFrameUpdate = (frame, data) => {
+    physicsRecording.current[frame] = data;
+  };
   const handleCellTap = (r, c) => {
-    const t = Date.now();
-    const next = [...actions, { type: "tap", r, c, t }];
+    const frame = getSafeFrame(null);
+    const next = [...actions, { type: "tap", r, c, frame }];
     setActions(next);
   };
-  const handleSpinStart = () => {
-    const t = Date.now();
-    const next = [...actions, { type: "spin", t }];
+  const handleSpinStart = (frame) => {
+    const f = getSafeFrame(frame);
+    const next = [...actions, { type: "spin", frame: f }];
     setActions(next);
   };
-  const handleBallDraw = async (number) => {
-    const t = Date.now();
-    const id = `${t}-${number}-${Math.random().toString(16).slice(2)}`;
-    setActions((prev) => [...prev, { type: "draw", number, t, id, audioUrl: null }]);
+  const handleBallDraw = async (number, frame) => {
+    const f = getSafeFrame(frame);
+    const id = uuidv4();
+    setActions((prev) => [...prev, { type: "draw", number, frame: f, id, audioUrl: null }]);
     try {
       const letterIndex = Math.floor((number - 1) / 15);
       const letters = ["B", "I", "N", "G", "O"];
@@ -88,57 +102,50 @@ function InteractiveApp() {
   };
   const clearActions = () => {
     setActions([]);
+    physicsRecording.current = {};
     setIsReplayMode(false);
     setPlayerKey((k) => k + 1);
   };
   const matchForPlayer = useMemo(() => {
-    if (!isReplayMode) return { card: exampleCard, highlights: [], durationInFrames: 150 };
-    if (actions.length === 0) return { card: exampleCard, highlights: [], durationInFrames: 150 };
-    const sorted = [...actions].sort((a, b) => a.t - b.t);
-    const t0 = sorted[0].t;
-    const tapActions = sorted.filter((a) => a.type === "tap");
-    const spinActions = sorted.filter((a) => a.type === "spin");
-    const drawActions = sorted.filter((a) => a.type === "draw");
-    const actionsWithFrame = tapActions.map((a, idx) => {
-      const msOffset = a.t - t0;
-      const frameFromTime = Math.round(msOffset / 1e3 * 30);
-      const frame = Math.max(0, frameFromTime + idx * 6);
-      return { r: a.r + 1, c: a.c, frame };
-    });
+    if (!isReplayMode) return { card: exampleCard, highlights: [], durationInFrames: 150, seed: gameSeed };
+    if (actions.length === 0) return { card: exampleCard, highlights: [], durationInFrames: 150, seed: gameSeed };
+    const safeFrame = (f) => Number.isFinite(f) ? f : 0;
+    const tapActions = actions.filter((a) => a.type === "tap").map((a) => ({
+      r: a.r + 1,
+      c: a.c,
+      frame: safeFrame(a.frame)
+    }));
     const spinDurationFrames = 60;
-    const spinWindows = spinActions.map((a) => {
-      const msOffset = a.t - t0;
-      const startFrame = Math.max(0, Math.round(msOffset / 1e3 * 30));
-      const endFrame = startFrame + spinDurationFrames;
-      return { startFrame, endFrame };
+    const spinWindows = actions.filter((a) => a.type === "spin").map((a) => {
+      const start = safeFrame(a.frame);
+      return {
+        startFrame: start,
+        endFrame: start + spinDurationFrames
+      };
     });
-    const drawWithFrame = drawActions.map((a) => {
-      const msOffset = a.t - t0;
-      const frameFromTime = Math.round(msOffset / 1e3 * 30);
-      const frame = Math.max(0, frameFromTime);
-      return { frame, number: a.number, audioUrl: a.audioUrl || null };
-    });
-    const maxTapFrame = actionsWithFrame.reduce((m, a) => Math.max(m, a.frame), 0);
-    const maxSpinFrame = spinWindows.reduce(
-      (m, w) => Math.max(m, w.endFrame),
-      0
-    );
-    const maxDrawFrame = drawWithFrame.reduce(
-      (m, d) => Math.max(m, d.frame),
-      0
-    );
+    const drawWithFrame = actions.filter((a) => a.type === "draw").map((a) => ({
+      frame: safeFrame(a.frame),
+      number: a.number,
+      audioUrl: a.audioUrl || null
+    }));
+    const maxTapFrame = tapActions.reduce((m, a) => Math.max(m, a.frame), 0);
+    const maxSpinFrame = spinWindows.reduce((m, w) => Math.max(m, w.endFrame), 0);
+    const maxDrawFrame = drawWithFrame.reduce((m, d) => Math.max(m, d.frame), 0);
     const maxFrame = Math.max(maxTapFrame, maxSpinFrame, maxDrawFrame);
-    const durationInFrames = Math.max(150, maxFrame + 30);
+    const durationInFrames = Math.max(150, maxFrame + 60);
     const lettersRow = ["B", "I", "N", "G", "O"];
     const cardWithHeader = [lettersRow, ...exampleCard];
     return {
       card: cardWithHeader,
-      replayActions: actionsWithFrame,
+      replayActions: tapActions,
       replaySpinWindows: spinWindows,
       replayDraws: drawWithFrame,
-      durationInFrames
+      durationInFrames,
+      seed: gameSeed,
+      replayData: physicsRecording.current
+      // Pass the full physics recording
     };
-  }, [isReplayMode, actions]);
+  }, [isReplayMode, actions, gameSeed]);
   return /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", height: "100%", gap: 12, alignItems: "center", padding: 12, boxSizing: "border-box", justifyContent: "center" }, children: [
     /* @__PURE__ */ jsxDEV("div", { style: { width: 360, boxSizing: "border-box", background: "#fff", borderRadius: 12, padding: 12 }, children: /* @__PURE__ */ jsxDEV("div", { style: {
       width: "100%",
@@ -181,13 +188,15 @@ function InteractiveApp() {
                 width: 580,
                 height: 520,
                 onSpinStart: handleSpinStart,
-                onBallDraw: handleBallDraw
+                onBallDraw: handleBallDraw,
+                onFrameUpdate: handleFrameUpdate,
+                seed: gameSeed
               },
               void 0,
               false,
               {
                 fileName: "<stdin>",
-                lineNumber: 199,
+                lineNumber: 221,
                 columnNumber: 17
               },
               this
@@ -222,7 +231,7 @@ function InteractiveApp() {
                     false,
                     {
                       fileName: "<stdin>",
-                      lineNumber: 219,
+                      lineNumber: 243,
                       columnNumber: 19
                     },
                     this
@@ -230,7 +239,7 @@ function InteractiveApp() {
                   /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }, children: [
                     actions.filter((a) => a.type === "draw").length === 0 && /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 14, color: "#777" }, children: "None yet" }, void 0, false, {
                       fileName: "<stdin>",
-                      lineNumber: 231,
+                      lineNumber: 255,
                       columnNumber: 23
                     }, this),
                     actions.filter((a) => a.type === "draw").map((d, idx) => {
@@ -256,12 +265,12 @@ function InteractiveApp() {
                           children: [
                             /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 22, fontWeight: 800, color: "#555", marginTop: 2 }, children: letter }, void 0, false, {
                               fileName: "<stdin>",
-                              lineNumber: 256,
+                              lineNumber: 280,
                               columnNumber: 27
                             }, this),
                             /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 24, fontWeight: 900, marginTop: -2 }, children: d.number }, void 0, false, {
                               fileName: "<stdin>",
-                              lineNumber: 257,
+                              lineNumber: 281,
                               columnNumber: 27
                             }, this)
                           ]
@@ -270,7 +279,7 @@ function InteractiveApp() {
                         true,
                         {
                           fileName: "<stdin>",
-                          lineNumber: 240,
+                          lineNumber: 264,
                           columnNumber: 25
                         },
                         this
@@ -278,7 +287,7 @@ function InteractiveApp() {
                     })
                   ] }, void 0, true, {
                     fileName: "<stdin>",
-                    lineNumber: 229,
+                    lineNumber: 253,
                     columnNumber: 19
                   }, this)
                 ]
@@ -287,14 +296,14 @@ function InteractiveApp() {
               true,
               {
                 fileName: "<stdin>",
-                lineNumber: 206,
+                lineNumber: 230,
                 columnNumber: 17
               },
               this
             )
           ] }, void 0, true, {
             fileName: "<stdin>",
-            lineNumber: 198,
+            lineNumber: 220,
             columnNumber: 15
           }, this)
         },
@@ -302,14 +311,14 @@ function InteractiveApp() {
         false,
         {
           fileName: "<stdin>",
-          lineNumber: 188,
+          lineNumber: 210,
           columnNumber: 13
         },
         this
       ),
       /* @__PURE__ */ jsxDEV(HeaderSmall, {}, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 265,
+        lineNumber: 289,
         columnNumber: 13
       }, this),
       /* @__PURE__ */ jsxDEV("div", { style: { display: "grid", gridTemplateColumns: "repeat(5, 92px)", gap: 8, justifyContent: "center", marginTop: 6 }, children: exampleCard.map(
@@ -348,12 +357,12 @@ function InteractiveApp() {
                   zIndex: 0
                 } }, void 0, false, {
                   fileName: "<stdin>",
-                  lineNumber: 294,
+                  lineNumber: 318,
                   columnNumber: 25
                 }, this),
                 /* @__PURE__ */ jsxDEV("div", { style: { zIndex: 1, fontSize: 20 }, children: isFree ? "FREE" : cell }, void 0, false, {
                   fileName: "<stdin>",
-                  lineNumber: 304,
+                  lineNumber: 328,
                   columnNumber: 23
                 }, this)
               ]
@@ -362,7 +371,7 @@ function InteractiveApp() {
             true,
             {
               fileName: "<stdin>",
-              lineNumber: 272,
+              lineNumber: 296,
               columnNumber: 21
             },
             this
@@ -370,20 +379,20 @@ function InteractiveApp() {
         })
       ) }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 266,
+        lineNumber: 290,
         columnNumber: 13
       }, this)
     ] }, void 0, true, {
       fileName: "<stdin>",
-      lineNumber: 175,
+      lineNumber: 197,
       columnNumber: 11
     }, this) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 163,
+      lineNumber: 185,
       columnNumber: 9
     }, this) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 161,
+      lineNumber: 183,
       columnNumber: 7
     }, this),
     /* @__PURE__ */ jsxDEV("div", { style: { width: 360, height: 640, display: "flex", alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ jsxDEV("div", { style: { width: "100%", height: "100%", boxSizing: "border-box", borderRadius: 12, overflow: "hidden", boxShadow: "0 12px 36px rgba(0,0,0,0.12)" }, children: /* @__PURE__ */ jsxDEV(
@@ -404,17 +413,17 @@ function InteractiveApp() {
       false,
       {
         fileName: "<stdin>",
-        lineNumber: 319,
+        lineNumber: 343,
         columnNumber: 11
       },
       this
     ) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 318,
+      lineNumber: 342,
       columnNumber: 9
     }, this) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 317,
+      lineNumber: 341,
       columnNumber: 7
     }, this),
     /* @__PURE__ */ jsxDEV("div", { style: { width: 360, boxSizing: "border-box", padding: 12, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 12 }, children: [
@@ -433,7 +442,7 @@ function InteractiveApp() {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 338,
+            lineNumber: 362,
             columnNumber: 11
           },
           this
@@ -449,45 +458,45 @@ function InteractiveApp() {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 344,
+            lineNumber: 368,
             columnNumber: 11
           },
           this
         )
       ] }, void 0, true, {
         fileName: "<stdin>",
-        lineNumber: 337,
+        lineNumber: 361,
         columnNumber: 9
       }, this),
       /* @__PURE__ */ jsxDEV("div", { style: { width: "100%", fontSize: 12 }, children: [
         /* @__PURE__ */ jsxDEV("div", { style: { fontWeight: 700, marginBottom: 6 }, children: "Recorded actions JSON" }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 353,
+          lineNumber: 377,
           columnNumber: 11
         }, this),
         /* @__PURE__ */ jsxDEV("pre", { style: { whiteSpace: "pre-wrap", wordBreak: "break-word", background: "#f7f7f7", padding: 8, borderRadius: 6, maxHeight: 420, overflow: "auto" }, children: JSON.stringify(actions, null, 2) }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 354,
+          lineNumber: 378,
           columnNumber: 11
         }, this)
       ] }, void 0, true, {
         fileName: "<stdin>",
-        lineNumber: 352,
+        lineNumber: 376,
         columnNumber: 9
       }, this)
     ] }, void 0, true, {
       fileName: "<stdin>",
-      lineNumber: 336,
+      lineNumber: 360,
       columnNumber: 7
     }, this)
   ] }, void 0, true, {
     fileName: "<stdin>",
-    lineNumber: 159,
+    lineNumber: 181,
     columnNumber: 5
   }, this);
 }
 createRoot(document.getElementById("app")).render(/* @__PURE__ */ jsxDEV(InteractiveApp, {}, void 0, false, {
   fileName: "<stdin>",
-  lineNumber: 363,
+  lineNumber: 387,
   columnNumber: 51
 }));
