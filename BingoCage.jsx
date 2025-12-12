@@ -35,16 +35,14 @@ function BingoCage({
     cageGroup: null,
     wireGroup: null,
     balls: [],
-    // { mesh, vel, number, drawn, radius, mass, labelPlane }
-    // Physics State
+    // { mesh, pos: Vector3, vel: Vector3, ... }
     spinning: false,
     rotationSpeed: 0,
     acc: 0,
     R: 0,
-    // Deterministic Simulation State
     simFrame: -1,
-    initialStates: []
-    // { pos: Vector3, vel: Vector3 }
+    initialStates: [],
+    isSleeping: false
   });
   const controlledSpinRef = useRef(controlledSpin);
   const BALL_RADIUS = 24;
@@ -52,15 +50,14 @@ function BingoCage({
   const R = 160;
   const FIXED_DT = 1 / 60;
   const GRAVITY = new THREE.Vector3(0, -3500, 0);
-  const DAMPING = 0.998;
-  const RESTITUTION = 0.85;
-  const CAGE_RESTITUTION = 0.5;
+  const DAMPING = 0.99;
+  const SLEEP_DAMPING = 0.9;
+  const RESTITUTION = 0.7;
+  const CAGE_RESTITUTION = 0.4;
   const _v1 = new THREE.Vector3();
   const _v2 = new THREE.Vector3();
-  const _v3 = new THREE.Vector3();
-  const _v4 = new THREE.Vector3();
-  const _vRel = new THREE.Vector3();
   const _n = new THREE.Vector3();
+  const _vRel = new THREE.Vector3();
   useEffect(() => {
     controlledSpinRef.current = controlledSpin;
   }, [controlledSpin]);
@@ -92,7 +89,7 @@ function BingoCage({
       side: THREE.DoubleSide
     });
     const numHoops = 24;
-    const hoopGeo = new THREE.TorusGeometry(R, 1, 4, 32);
+    const hoopGeo = new THREE.TorusGeometry(R, 1.5, 4, 32);
     for (let i = 0; i < numHoops; i++) {
       const hoop = new THREE.Mesh(hoopGeo, metalMat);
       hoop.rotation.x = Math.PI * i / numHoops;
@@ -104,7 +101,7 @@ function BingoCage({
       const rRing = R * Math.cos(theta);
       const xRing = R * Math.sin(theta);
       if (rRing > 1) {
-        const ringGeo = new THREE.TorusGeometry(rRing, 1, 4, 32);
+        const ringGeo = new THREE.TorusGeometry(rRing, 1.5, 4, 32);
         const ring = new THREE.Mesh(ringGeo, metalMat);
         ring.rotation.y = Math.PI / 2;
         ring.position.x = xRing;
@@ -138,15 +135,19 @@ function BingoCage({
       const mat = ballBaseMat.clone();
       mat.color.setHex(groupColors[group % 5]);
       const m = new THREE.Mesh(ballGeom, mat);
-      const theta = prng() * Math.PI * 2;
-      const phi = Math.acos(2 * prng() - 1);
-      const rDist = Math.pow(prng(), 1 / 3) * radiusLimit;
+      const phi = Math.acos(-1 + 2 * i / BALL_COUNT);
+      const theta = Math.sqrt(BALL_COUNT * Math.PI) * phi;
+      const rDist = radiusLimit * 0.85;
       const localPos = new THREE.Vector3(
         rDist * Math.sin(phi) * Math.cos(theta),
         rDist * Math.sin(phi) * Math.sin(theta),
         rDist * Math.cos(phi)
       );
-      m.position.copy(localPos).add(new THREE.Vector3(0, cageY, 0));
+      localPos.x += (prng() - 0.5) * 12;
+      localPos.y += (prng() - 0.5) * 12;
+      localPos.z += (prng() - 0.5) * 12;
+      const worldPos = localPos.clone().add(new THREE.Vector3(0, cageY, 0));
+      m.position.copy(worldPos);
       const label = number.toString();
       const canvas = document.createElement("canvas");
       canvas.width = 64;
@@ -172,14 +173,15 @@ function BingoCage({
       m.add(labelPlane);
       scene.add(m);
       const vel = new THREE.Vector3(
-        (prng() - 0.5) * 10,
-        (prng() - 0.5) * 10,
-        (prng() - 0.5) * 10
+        (prng() - 0.5) * 5,
+        (prng() - 0.5) * 5,
+        (prng() - 0.5) * 5
       );
       balls.push({
         mesh: m,
-        vel,
-        mass: 0.027,
+        pos: worldPos.clone(),
+        vel: vel.clone(),
+        mass: 1,
         radius: BALL_RADIUS,
         labelPlane,
         number,
@@ -187,7 +189,6 @@ function BingoCage({
       });
       initialStates.push({
         pos: localPos.clone(),
-        // local to cage center
         vel: vel.clone()
       });
     }
@@ -204,113 +205,124 @@ function BingoCage({
       acc: 0,
       simFrame: -1,
       initialStates,
-      lastTime: 0
+      lastTime: 0,
+      isSleeping: false
     };
-    const stepPhysics = (dt) => {
+    const stepPhysics = (dt, forceUpdate = false) => {
       const s = stateRef.current;
       const cagePos = s.cageGroup.position;
       const R_inner = s.R - (BALL_RADIUS + 1.5);
+      const R_hard = s.R - BALL_RADIUS;
       const rSum = BALL_RADIUS * 2;
       const rSumSq = rSum * rSum;
       s.wireGroup.rotation.x += s.rotationSpeed * dt;
-      const angVelX = s.rotationSpeed;
+      const isSpinning = s.rotationSpeed > 0.1;
+      let maxVelSq = 0;
+      const activeBalls = [];
+      const currentDamping = isSpinning ? DAMPING : SLEEP_DAMPING;
       for (let i = 0; i < s.balls.length; i++) {
         const b = s.balls[i];
         if (b.drawn) continue;
         b.vel.x += GRAVITY.x * dt;
         b.vel.y += GRAVITY.y * dt;
         b.vel.z += GRAVITY.z * dt;
-        b.vel.multiplyScalar(DAMPING);
-        b.mesh.position.x += b.vel.x * dt;
-        b.mesh.position.y += b.vel.y * dt;
-        b.mesh.position.z += b.vel.z * dt;
-        _v1.subVectors(b.mesh.position, cagePos);
+        b.vel.multiplyScalar(currentDamping);
+        b.pos.x += b.vel.x * dt;
+        b.pos.y += b.vel.y * dt;
+        b.pos.z += b.vel.z * dt;
+        const vSq = b.vel.lengthSq();
+        if (vSq > maxVelSq) maxVelSq = vSq;
+        activeBalls.push(b);
+      }
+      if (!isSpinning && maxVelSq < 4 && !forceUpdate) {
+        s.isSleeping = true;
+        activeBalls.forEach((b) => {
+          if (b.vel.lengthSq() < 10) b.vel.set(0, 0, 0);
+        });
+        return;
+      }
+      s.isSleeping = false;
+      const angVelX = s.rotationSpeed;
+      for (let b of activeBalls) {
+        _v1.subVectors(b.pos, cagePos);
         const distSq = _v1.lengthSq();
         if (distSq > R_inner * R_inner) {
           const dist = Math.sqrt(distSq);
           _n.copy(_v1).multiplyScalar(1 / dist);
-          const penetration = dist - R_inner;
-          b.mesh.position.addScaledVector(_n, -penetration);
+          const pen = dist - R_inner;
+          b.pos.addScaledVector(_n, -pen);
           const vDotN = b.vel.dot(_n);
           if (vDotN > 0) {
-            const vWallX = 0;
             const vWallY = -angVelX * _v1.z;
             const vWallZ = angVelX * _v1.y;
-            const vRelX = b.vel.x - vWallX;
+            const vRelX = b.vel.x;
             const vRelY = b.vel.y - vWallY;
             const vRelZ = b.vel.z - vWallZ;
             const vRelDotN = vRelX * _n.x + vRelY * _n.y + vRelZ * _n.z;
-            const vnX = _n.x * vRelDotN;
-            const vnY = _n.y * vRelDotN;
-            const vnZ = _n.z * vRelDotN;
-            const vtX = vRelX - vnX;
-            const vtY = vRelY - vnY;
-            const vtZ = vRelZ - vnZ;
-            const vNewRelX = vnX * -CAGE_RESTITUTION + vtX * 0.9;
-            const vNewRelY = vnY * -CAGE_RESTITUTION + vtY * 0.9;
-            const vNewRelZ = vnZ * -CAGE_RESTITUTION + vtZ * 0.9;
-            b.vel.set(
-              vNewRelX + vWallX,
-              vNewRelY + vWallY,
-              vNewRelZ + vWallZ
-            );
-            if (s.rotationSpeed > 1) {
-              const kick = 0.05;
-              b.vel.x += vWallX * kick;
-              b.vel.y += vWallY * kick;
-              b.vel.z += vWallZ * kick;
+            const j = -(1 + CAGE_RESTITUTION) * vRelDotN;
+            b.vel.addScaledVector(_n, j);
+            if (isSpinning) {
+              b.vel.y += vWallY * 0.15;
+              b.vel.z += vWallZ * 0.15;
             }
           }
         }
       }
-      for (let i = 0; i < s.balls.length; i++) {
-        const A = s.balls[i];
-        if (A.drawn) continue;
-        for (let j = i + 1; j < s.balls.length; j++) {
-          const B = s.balls[j];
-          if (B.drawn) continue;
-          _v1.subVectors(A.mesh.position, B.mesh.position);
-          const distSq = _v1.lengthSq();
-          if (distSq < rSumSq) {
-            const dist = Math.sqrt(distSq);
-            if (dist < 1e-4) continue;
-            _n.copy(_v1).multiplyScalar(1 / dist);
-            const pen = rSum - dist;
-            const corr = pen * 0.5;
-            A.mesh.position.addScaledVector(_n, corr);
-            B.mesh.position.addScaledVector(_n, -corr);
-            _vRel.subVectors(A.vel, B.vel);
-            const velAlongNormal = _vRel.dot(_n);
-            if (velAlongNormal < 0) {
-              const j2 = -(1 + RESTITUTION) * velAlongNormal;
-              const impulse = j2 / (1 / A.mass + 1 / B.mass);
-              const impX = _n.x * impulse;
-              const impY = _n.y * impulse;
-              const impZ = _n.z * impulse;
-              A.vel.x += impX * (1 / A.mass);
-              A.vel.y += impY * (1 / A.mass);
-              A.vel.z += impZ * (1 / A.mass);
-              B.vel.x -= impX * (1 / B.mass);
-              B.vel.y -= impY * (1 / B.mass);
-              B.vel.z -= impZ * (1 / B.mass);
+      const iterations = 2;
+      for (let iter = 0; iter < iterations; iter++) {
+        for (let i = 0; i < activeBalls.length; i++) {
+          const A = activeBalls[i];
+          for (let j = i + 1; j < activeBalls.length; j++) {
+            const B = activeBalls[j];
+            _v1.subVectors(A.pos, B.pos);
+            const distSq = _v1.lengthSq();
+            if (distSq < rSumSq && distSq > 1e-4) {
+              const dist = Math.sqrt(distSq);
+              _n.copy(_v1).multiplyScalar(1 / dist);
+              const pen = (rSum - dist) * 0.5;
+              A.pos.addScaledVector(_n, pen);
+              B.pos.addScaledVector(_n, -pen);
+              if (iter === 0) {
+                _vRel.subVectors(A.vel, B.vel);
+                const vn = _vRel.dot(_n);
+                if (vn < 0) {
+                  const impulse = -(1 + RESTITUTION) * vn * 0.5;
+                  A.vel.addScaledVector(_n, impulse);
+                  B.vel.addScaledVector(_n, -impulse);
+                }
+              }
             }
           }
         }
       }
-      for (let i = 0; i < s.balls.length; i++) {
-        s.balls[i].labelPlane.lookAt(camera.position);
+      for (let b of activeBalls) {
+        _v1.subVectors(b.pos, cagePos);
+        if (_v1.lengthSq() > R_hard * R_hard) {
+          const dist = _v1.length();
+          const correction = R_hard / dist;
+          _v1.multiplyScalar(correction);
+          b.pos.copy(cagePos).add(_v1);
+          const norm = _v1.normalize();
+          if (b.vel.dot(norm) > 0) b.vel.addScaledVector(norm, -b.vel.dot(norm));
+        }
+      }
+    };
+    const syncMeshes = () => {
+      const s = stateRef.current;
+      for (let b of s.balls) {
+        if (b.drawn) continue;
+        b.mesh.position.copy(b.pos);
+        b.labelPlane.lookAt(s.camera.position);
       }
     };
     const animate = (time) => {
       const s = stateRef.current;
-      if (!s || s.renderer === null) return;
+      if (!s || !s.renderer) return;
       const now = time / 1e3;
       let dt = Math.min(0.05, now - (s.lastTime || now));
       s.lastTime = now;
       s.acc += dt;
-      if (controlledSpinRef.current !== null) {
-        s.spinning = !!controlledSpinRef.current;
-      }
+      if (controlledSpinRef.current !== null) s.spinning = !!controlledSpinRef.current;
       if (s.spinning) {
         s.rotationSpeed = Math.min(8, s.rotationSpeed + dt * 5);
       } else {
@@ -326,9 +338,11 @@ function BingoCage({
           if (b && !b.drawn) {
             b.drawn = true;
             b.mesh.position.set(0, -1e3, 0);
+            b.pos.set(0, -1e3, 0);
           }
         });
       }
+      syncMeshes();
       renderer.render(scene, camera);
       rafRef.current = requestAnimationFrame(animate);
     };
@@ -336,6 +350,7 @@ function BingoCage({
       rafRef.current = requestAnimationFrame(animate);
     }
     stateRef.current.stepPhysics = stepPhysics;
+    stateRef.current.syncMeshes = syncMeshes;
     return () => {
       cancelAnimationFrame(rafRef.current);
       if (stateRef.current && stateRef.current.renderer) {
@@ -349,18 +364,16 @@ function BingoCage({
     const s = stateRef.current;
     if (!s || currentFrame === null) return;
     const targetFrame = Math.round(currentFrame);
-    if (targetFrame < s.simFrame) {
-      s.simFrame = -1;
-    }
-    const stepsPerFrame = 2;
-    const dt = 1 / (fps * stepsPerFrame);
+    if (targetFrame < s.simFrame) s.simFrame = -1;
+    const dt = 1 / 60;
+    const stepsPerFrame = 60 / fps;
     if (s.simFrame === -1) {
       s.rotationSpeed = 0;
       s.wireGroup.rotation.x = 0;
       const cageY = s.cageGroup.position.y;
       s.balls.forEach((b, i) => {
         const init = s.initialStates[i];
-        b.mesh.position.copy(init.pos).add(new THREE.Vector3(0, cageY, 0));
+        b.pos.copy(init.pos).add(new THREE.Vector3(0, cageY, 0));
         b.vel.copy(init.vel);
         b.drawn = false;
       });
@@ -374,7 +387,7 @@ function BingoCage({
         const b = s.balls.find((ball) => ball.number === n);
         if (b) {
           b.drawn = true;
-          b.mesh.position.set(0, -1e3, 0);
+          b.pos.set(0, -1e3, 0);
         }
       });
       if (isSpinning) {
@@ -383,10 +396,11 @@ function BingoCage({
         s.rotationSpeed = Math.max(0, s.rotationSpeed - 1 / fps * 2.5);
       }
       for (let k = 0; k < stepsPerFrame; k++) {
-        s.stepPhysics(dt);
+        s.stepPhysics(dt, false);
       }
       s.simFrame++;
     }
+    s.syncMeshes();
     s.renderer.render(s.scene, s.camera);
   }, [currentFrame, replaySpinWindows, replayDraws, fps]);
   const handleTap = () => {
@@ -410,13 +424,13 @@ function BingoCage({
           clearInterval(checkInterval);
           return;
         }
-        if (s2.rotationSpeed <= 0.05) {
+        if (s2.rotationSpeed <= 0.1) {
           clearInterval(checkInterval);
           const available = s2.balls.filter((b) => !b.drawn);
           if (available.length) {
             const chosen = available[Math.floor(Math.random() * available.length)];
             chosen.drawn = true;
-            chosen.mesh.position.set(s2.cageGroup.position.x, s2.cageGroup.position.y - s2.R - 14, s2.cageGroup.position.z + 40);
+            chosen.pos.set(s2.cageGroup.position.x, s2.cageGroup.position.y - s2.R - 14, s2.cageGroup.position.z + 40);
             chosen.vel.set(0, 0, 0);
             if (onBallDraw) onBallDraw(chosen.number);
           }
@@ -444,7 +458,7 @@ function BingoCage({
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 566,
+      lineNumber: 504,
       columnNumber: 5
     },
     this
