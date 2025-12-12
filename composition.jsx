@@ -5,6 +5,7 @@ import {
   useCurrentFrame,
   interpolate
 } from "remotion";
+import BingoCage from "./BingoCage.jsx";
 const COLORS = {
   bg: "#fffef8",
   gridStroke: "#2b2b2b",
@@ -55,7 +56,7 @@ const Header = () => {
         false,
         {
           fileName: "<stdin>",
-          lineNumber: 45,
+          lineNumber: 46,
           columnNumber: 9
         }
       ))
@@ -64,7 +65,7 @@ const Header = () => {
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 35,
+      lineNumber: 36,
       columnNumber: 5
     }
   );
@@ -115,7 +116,7 @@ const Cell = ({ value, highlighted, circleProgress, isHeader }) => {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 103,
+            lineNumber: 104,
             columnNumber: 9
           }
         ),
@@ -135,13 +136,13 @@ const Cell = ({ value, highlighted, circleProgress, isHeader }) => {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 119,
+            lineNumber: 120,
             columnNumber: 9
           }
         ),
         /* @__PURE__ */ jsxDEV("div", { style: { zIndex: 1 }, children: isFree ? "FREE" : value }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 130,
+          lineNumber: 131,
           columnNumber: 7
         })
       ]
@@ -150,7 +151,7 @@ const Cell = ({ value, highlighted, circleProgress, isHeader }) => {
     true,
     {
       fileName: "<stdin>",
-      lineNumber: 82,
+      lineNumber: 83,
       columnNumber: 5
     }
   );
@@ -195,50 +196,64 @@ const BingoCardClip = ({ match = {} }) => {
         background: "#ffffff",
         boxShadow: "0 18px 50px rgba(0,0,0,0.12)",
         transform: `scale(${scale})`,
-        opacity
+        opacity,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center"
       },
-      children: /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: /* @__PURE__ */ jsxDEV("div", { style: { display: "grid", gridTemplateColumns: `repeat(5, ${CELL}px)`, gap: GAP }, children: gridRows.map(
-        (row, rIdx) => row.map((cell, cIdx) => {
-          const highlighted = Array.isArray(highlights) && highlights[rIdx] && highlights[rIdx][cIdx];
-          const progress = cellProgress[`${rIdx}-${cIdx}`] ?? 0;
-          const isHeader = rIdx === 0 && Array.isArray(gridRows[0]) && String(gridRows[0][0]).length === 1 && gridRows[0].length === 5;
-          return /* @__PURE__ */ jsxDEV(
-            Cell,
-            {
-              value: cell,
-              highlighted,
-              circleProgress: progress,
-              isHeader
-            },
-            `${rIdx}-${cIdx}`,
-            false,
-            {
-              fileName: "<stdin>",
-              lineNumber: 211,
-              columnNumber: 19
-            }
-          );
+      children: [
+        /* @__PURE__ */ jsxDEV("div", { style: { marginBottom: 12, marginTop: -12 }, children: /* @__PURE__ */ jsxDEV(BingoCage, { width: 560, height: 420, tappable: false, autoSpin: true }, void 0, false, {
+          fileName: "<stdin>",
+          lineNumber: 200,
+          columnNumber: 11
+        }) }, void 0, false, {
+          fileName: "<stdin>",
+          lineNumber: 199,
+          columnNumber: 9
+        }),
+        /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: /* @__PURE__ */ jsxDEV("div", { style: { display: "grid", gridTemplateColumns: `repeat(5, ${CELL}px)`, gap: GAP }, children: gridRows.map(
+          (row, rIdx) => row.map((cell, cIdx) => {
+            const highlighted = Array.isArray(highlights) && highlights[rIdx] && highlights[rIdx][cIdx];
+            const progress = cellProgress[`${rIdx}-${cIdx}`] ?? 0;
+            const isHeader = rIdx === 0 && Array.isArray(gridRows[0]) && String(gridRows[0][0]).length === 1 && gridRows[0].length === 5;
+            return /* @__PURE__ */ jsxDEV(
+              Cell,
+              {
+                value: cell,
+                highlighted,
+                circleProgress: progress,
+                isHeader
+              },
+              `${rIdx}-${cIdx}`,
+              false,
+              {
+                fileName: "<stdin>",
+                lineNumber: 219,
+                columnNumber: 19
+              }
+            );
+          })
+        ) }, void 0, false, {
+          fileName: "<stdin>",
+          lineNumber: 205,
+          columnNumber: 11
+        }) }, void 0, false, {
+          fileName: "<stdin>",
+          lineNumber: 203,
+          columnNumber: 9
         })
-      ) }, void 0, false, {
-        fileName: "<stdin>",
-        lineNumber: 197,
-        columnNumber: 11
-      }) }, void 0, false, {
-        fileName: "<stdin>",
-        lineNumber: 195,
-        columnNumber: 9
-      })
+      ]
     },
     void 0,
-    false,
+    true,
     {
       fileName: "<stdin>",
-      lineNumber: 184,
+      lineNumber: 185,
       columnNumber: 7
     }
   ) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 183,
+    lineNumber: 184,
     columnNumber: 5
   });
 };
