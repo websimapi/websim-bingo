@@ -142,7 +142,7 @@ function InteractiveApp() {
   return /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", height: "100%", gap: 12, alignItems: "center", padding: 12, boxSizing: "border-box", justifyContent: "center" }, children: [
     /* @__PURE__ */ jsxDEV("div", { style: { width: 360, boxSizing: "border-box", background: "#fff", borderRadius: 12, padding: 12 }, children: /* @__PURE__ */ jsxDEV("div", { style: {
       width: "100%",
-      height: 740,
+      height: 640,
       marginTop: 8,
       display: "flex",
       alignItems: "center",
@@ -152,11 +152,11 @@ function InteractiveApp() {
       boxShadow: "0 8px 20px rgba(0,0,0,0.06)",
       overflow: "hidden"
     }, children: /* @__PURE__ */ jsxDEV("div", { style: {
-      width: 820,
+      width: 840,
       padding: 28,
       borderRadius: 20,
       background: "#fff",
-      transform: "scale(0.42)",
+      transform: "scale(0.46)",
       transformOrigin: "center center",
       boxSizing: "content-box",
       display: "flex",
@@ -168,7 +168,7 @@ function InteractiveApp() {
         {
           style: {
             width: 800,
-            height: 560,
+            height: 580,
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
@@ -178,7 +178,7 @@ function InteractiveApp() {
             /* @__PURE__ */ jsxDEV(
               BingoCage,
               {
-                width: 600,
+                width: 580,
                 height: 520,
                 onSpinStart: handleSpinStart,
                 onBallDraw: handleBallDraw
@@ -254,12 +254,12 @@ function InteractiveApp() {
                             color: "#111"
                           },
                           children: [
-                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 20, fontWeight: 800, color: "#555", marginTop: 2 }, children: letter }, void 0, false, {
+                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 22, fontWeight: 800, color: "#555", marginTop: 2 }, children: letter }, void 0, false, {
                               fileName: "<stdin>",
                               lineNumber: 256,
                               columnNumber: 27
                             }, this),
-                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 32, fontWeight: 900, marginTop: -2 }, children: d.number }, void 0, false, {
+                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 24, fontWeight: 900, marginTop: -2 }, children: d.number }, void 0, false, {
                               fileName: "<stdin>",
                               lineNumber: 257,
                               columnNumber: 27

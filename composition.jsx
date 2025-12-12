@@ -192,13 +192,12 @@ const BingoCardClip = ({ match = {} }) => {
   const lettersRow = ["B", "I", "N", "G", "O"];
   const gridRows = card.length === 5 ? [lettersRow, ...card] : card;
   const boardWidth = CELL * 5 + GAP * 4;
-  const totalContentWidth = Math.max(boardWidth + 40, 1100);
   return /* @__PURE__ */ jsxDEV(AbsoluteFill, { style: { background: COLORS.bg, justifyContent: "center", alignItems: "center" }, children: [
     /* @__PURE__ */ jsxDEV(
       "div",
       {
         style: {
-          width: totalContentWidth,
+          width: Math.max(boardWidth + 40, 980),
           padding: 20,
           borderRadius: 20,
           background: "#ffffff",
@@ -224,7 +223,7 @@ const BingoCardClip = ({ match = {} }) => {
               false,
               {
                 fileName: "<stdin>",
-                lineNumber: 214,
+                lineNumber: 213,
                 columnNumber: 11
               }
             ),
@@ -233,7 +232,7 @@ const BingoCardClip = ({ match = {} }) => {
               {
                 style: {
                   width: 260,
-                  height: 650,
+                  height: 550,
                   padding: 20,
                   borderRadius: 20,
                   border: "4px solid #ddd",
@@ -261,7 +260,7 @@ const BingoCardClip = ({ match = {} }) => {
                     false,
                     {
                       fileName: "<stdin>",
-                      lineNumber: 234,
+                      lineNumber: 233,
                       columnNumber: 13
                     }
                   ),
@@ -278,7 +277,7 @@ const BingoCardClip = ({ match = {} }) => {
                       children: [
                         replayDraws.length === 0 && /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 24, color: "#777", marginTop: 20 }, children: "Ready" }, void 0, false, {
                           fileName: "<stdin>",
-                          lineNumber: 258,
+                          lineNumber: 257,
                           columnNumber: 17
                         }),
                         replayDraws.map((d, idx) => {
@@ -303,12 +302,12 @@ const BingoCardClip = ({ match = {} }) => {
                               children: [
                                 /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 32, fontWeight: 800, color: "#555", lineHeight: 1, marginTop: 4 }, children: letter }, void 0, false, {
                                   fileName: "<stdin>",
-                                  lineNumber: 280,
+                                  lineNumber: 279,
                                   columnNumber: 20
                                 }),
-                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 42, fontWeight: 900, lineHeight: 1, marginTop: -2 }, children: d.number }, void 0, false, {
+                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 34, fontWeight: 900, lineHeight: 1, marginTop: -2 }, children: d.number }, void 0, false, {
                                   fileName: "<stdin>",
-                                  lineNumber: 281,
+                                  lineNumber: 280,
                                   columnNumber: 20
                                 })
                               ]
@@ -317,7 +316,7 @@ const BingoCardClip = ({ match = {} }) => {
                             true,
                             {
                               fileName: "<stdin>",
-                              lineNumber: 265,
+                              lineNumber: 264,
                               columnNumber: 17
                             }
                           );
@@ -328,7 +327,7 @@ const BingoCardClip = ({ match = {} }) => {
                     true,
                     {
                       fileName: "<stdin>",
-                      lineNumber: 248,
+                      lineNumber: 247,
                       columnNumber: 13
                     }
                   )
@@ -338,13 +337,13 @@ const BingoCardClip = ({ match = {} }) => {
               true,
               {
                 fileName: "<stdin>",
-                lineNumber: 222,
+                lineNumber: 221,
                 columnNumber: 11
               }
             )
           ] }, void 0, true, {
             fileName: "<stdin>",
-            lineNumber: 213,
+            lineNumber: 212,
             columnNumber: 9
           }),
           /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: /* @__PURE__ */ jsxDEV("div", { style: { display: "grid", gridTemplateColumns: `repeat(5, ${CELL}px)`, gap: GAP }, children: gridRows.map(
@@ -364,18 +363,18 @@ const BingoCardClip = ({ match = {} }) => {
                 false,
                 {
                   fileName: "<stdin>",
-                  lineNumber: 304,
+                  lineNumber: 303,
                   columnNumber: 19
                 }
               );
             })
           ) }, void 0, false, {
             fileName: "<stdin>",
-            lineNumber: 290,
+            lineNumber: 289,
             columnNumber: 11
           }) }, void 0, false, {
             fileName: "<stdin>",
-            lineNumber: 288,
+            lineNumber: 287,
             columnNumber: 9
           })
         ]
@@ -384,24 +383,24 @@ const BingoCardClip = ({ match = {} }) => {
       true,
       {
         fileName: "<stdin>",
-        lineNumber: 199,
+        lineNumber: 198,
         columnNumber: 7
       }
     ),
     replayDraws.map(
       (d, idx) => d.audioUrl ? /* @__PURE__ */ jsxDEV(Sequence, { from: d.frame, children: /* @__PURE__ */ jsxDEV(Audio, { src: d.audioUrl }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 324,
+        lineNumber: 323,
         columnNumber: 13
       }) }, `${d.number}-${idx}`, false, {
         fileName: "<stdin>",
-        lineNumber: 323,
+        lineNumber: 322,
         columnNumber: 11
       }) : null
     )
   ] }, void 0, true, {
     fileName: "<stdin>",
-    lineNumber: 198,
+    lineNumber: 197,
     columnNumber: 5
   });
 };
