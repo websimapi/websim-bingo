@@ -241,10 +241,10 @@ function InteractiveApp() {
                         "div",
                         {
                           style: {
-                            width: 60,
-                            height: 60,
-                            borderRadius: 30,
-                            border: "3px solid #2b2b2b",
+                            width: 70,
+                            height: 70,
+                            borderRadius: 35,
+                            border: "4px solid #2b2b2b",
                             display: "flex",
                             flexDirection: "column",
                             alignItems: "center",
@@ -254,12 +254,12 @@ function InteractiveApp() {
                             color: "#111"
                           },
                           children: [
-                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 22, fontWeight: 800, color: "#555", marginTop: 2 }, children: letter }, void 0, false, {
+                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 28, fontWeight: 800, color: "#555", marginTop: 2 }, children: letter }, void 0, false, {
                               fileName: "<stdin>",
                               lineNumber: 256,
                               columnNumber: 27
                             }, this),
-                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 24, fontWeight: 900, marginTop: -2 }, children: d.number }, void 0, false, {
+                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 30, fontWeight: 900, marginTop: -4 }, children: d.number }, void 0, false, {
                               fileName: "<stdin>",
                               lineNumber: 257,
                               columnNumber: 27

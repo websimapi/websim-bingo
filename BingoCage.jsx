@@ -47,14 +47,20 @@ function BingoCage({
     // { pos: Vector3, vel: Vector3 }
   });
   const controlledSpinRef = useRef(controlledSpin);
-  const BALL_RADIUS = 16;
+  const BALL_RADIUS = 24;
   const BALL_COUNT = 75;
-  const R = 120;
-  const FIXED_DT = 1 / 120;
+  const R = 160;
+  const FIXED_DT = 1 / 60;
   const GRAVITY = new THREE.Vector3(0, -3500, 0);
   const DAMPING = 0.998;
   const RESTITUTION = 0.85;
   const CAGE_RESTITUTION = 0.5;
+  const _v1 = new THREE.Vector3();
+  const _v2 = new THREE.Vector3();
+  const _v3 = new THREE.Vector3();
+  const _v4 = new THREE.Vector3();
+  const _vRel = new THREE.Vector3();
+  const _n = new THREE.Vector3();
   useEffect(() => {
     controlledSpinRef.current = controlledSpin;
   }, [controlledSpin]);
@@ -62,9 +68,9 @@ function BingoCage({
     const mount = mountRef.current;
     if (!mount) return;
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 2e3);
+    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 3e3);
     const cageY = 80;
-    camera.position.set(0, cageY, 480);
+    camera.position.set(0, cageY, 620);
     camera.lookAt(0, cageY, 0);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
@@ -202,63 +208,91 @@ function BingoCage({
     };
     const stepPhysics = (dt) => {
       const s = stateRef.current;
-      const angularVel = new THREE.Vector3(s.rotationSpeed, 0, 0);
       const cagePos = s.cageGroup.position;
+      const R_inner = s.R - (BALL_RADIUS + 1.5);
+      const rSum = BALL_RADIUS * 2;
+      const rSumSq = rSum * rSum;
       s.wireGroup.rotation.x += s.rotationSpeed * dt;
+      const angVelX = s.rotationSpeed;
       for (let i = 0; i < s.balls.length; i++) {
         const b = s.balls[i];
         if (b.drawn) continue;
-        b.vel.addScaledVector(GRAVITY, dt);
+        b.vel.x += GRAVITY.x * dt;
+        b.vel.y += GRAVITY.y * dt;
+        b.vel.z += GRAVITY.z * dt;
         b.vel.multiplyScalar(DAMPING);
-        b.mesh.position.addScaledVector(b.vel, dt);
-        const rel = new THREE.Vector3().subVectors(b.mesh.position, cagePos);
-        const dist = rel.length();
-        const R_inner = s.R - (b.radius + 1.5);
-        if (dist > R_inner) {
-          const n = rel.clone().normalize();
+        b.mesh.position.x += b.vel.x * dt;
+        b.mesh.position.y += b.vel.y * dt;
+        b.mesh.position.z += b.vel.z * dt;
+        _v1.subVectors(b.mesh.position, cagePos);
+        const distSq = _v1.lengthSq();
+        if (distSq > R_inner * R_inner) {
+          const dist = Math.sqrt(distSq);
+          _n.copy(_v1).multiplyScalar(1 / dist);
           const penetration = dist - R_inner;
-          b.mesh.position.addScaledVector(n, -penetration);
-          const vDotN = b.vel.dot(n);
+          b.mesh.position.addScaledVector(_n, -penetration);
+          const vDotN = b.vel.dot(_n);
           if (vDotN > 0) {
-            const rVec = rel.clone();
-            const vWall = angularVel.clone().cross(rVec);
-            const vRel = new THREE.Vector3().subVectors(b.vel, vWall);
-            const vn = n.clone().multiplyScalar(vRel.dot(n));
-            const vt = vRel.clone().sub(vn);
-            vt.multiplyScalar(0.9);
-            vn.multiplyScalar(-CAGE_RESTITUTION);
-            const vNewRel = new THREE.Vector3().addVectors(vn, vt);
-            b.vel.addVectors(vNewRel, vWall);
+            const vWallX = 0;
+            const vWallY = -angVelX * _v1.z;
+            const vWallZ = angVelX * _v1.y;
+            const vRelX = b.vel.x - vWallX;
+            const vRelY = b.vel.y - vWallY;
+            const vRelZ = b.vel.z - vWallZ;
+            const vRelDotN = vRelX * _n.x + vRelY * _n.y + vRelZ * _n.z;
+            const vnX = _n.x * vRelDotN;
+            const vnY = _n.y * vRelDotN;
+            const vnZ = _n.z * vRelDotN;
+            const vtX = vRelX - vnX;
+            const vtY = vRelY - vnY;
+            const vtZ = vRelZ - vnZ;
+            const vNewRelX = vnX * -CAGE_RESTITUTION + vtX * 0.9;
+            const vNewRelY = vnY * -CAGE_RESTITUTION + vtY * 0.9;
+            const vNewRelZ = vnZ * -CAGE_RESTITUTION + vtZ * 0.9;
+            b.vel.set(
+              vNewRelX + vWallX,
+              vNewRelY + vWallY,
+              vNewRelZ + vWallZ
+            );
             if (s.rotationSpeed > 1) {
-              b.vel.addScaledVector(vWall, 0.05);
+              const kick = 0.05;
+              b.vel.x += vWallX * kick;
+              b.vel.y += vWallY * kick;
+              b.vel.z += vWallZ * kick;
             }
           }
         }
       }
       for (let i = 0; i < s.balls.length; i++) {
+        const A = s.balls[i];
+        if (A.drawn) continue;
         for (let j = i + 1; j < s.balls.length; j++) {
-          const A = s.balls[i];
           const B = s.balls[j];
-          if (A.drawn || B.drawn) continue;
-          const n = new THREE.Vector3().subVectors(A.mesh.position, B.mesh.position);
-          const distSq = n.lengthSq();
-          const rSum = A.radius + B.radius;
-          if (distSq < rSum * rSum) {
+          if (B.drawn) continue;
+          _v1.subVectors(A.mesh.position, B.mesh.position);
+          const distSq = _v1.lengthSq();
+          if (distSq < rSumSq) {
             const dist = Math.sqrt(distSq);
             if (dist < 1e-4) continue;
-            n.multiplyScalar(1 / dist);
+            _n.copy(_v1).multiplyScalar(1 / dist);
             const pen = rSum - dist;
-            const corr = n.clone().multiplyScalar(pen * 0.5);
-            A.mesh.position.addScaledVector(corr, 0.5);
-            B.mesh.position.addScaledVector(corr, -0.5);
-            const relVel = new THREE.Vector3().subVectors(A.vel, B.vel);
-            const velAlongNormal = relVel.dot(n);
+            const corr = pen * 0.5;
+            A.mesh.position.addScaledVector(_n, corr);
+            B.mesh.position.addScaledVector(_n, -corr);
+            _vRel.subVectors(A.vel, B.vel);
+            const velAlongNormal = _vRel.dot(_n);
             if (velAlongNormal < 0) {
               const j2 = -(1 + RESTITUTION) * velAlongNormal;
               const impulse = j2 / (1 / A.mass + 1 / B.mass);
-              const impulseVec = n.clone().multiplyScalar(impulse);
-              A.vel.addScaledVector(impulseVec, 1 / A.mass);
-              B.vel.addScaledVector(impulseVec, -1 / B.mass);
+              const impX = _n.x * impulse;
+              const impY = _n.y * impulse;
+              const impZ = _n.z * impulse;
+              A.vel.x += impX * (1 / A.mass);
+              A.vel.y += impY * (1 / A.mass);
+              A.vel.z += impZ * (1 / A.mass);
+              B.vel.x -= impX * (1 / B.mass);
+              B.vel.y -= impY * (1 / B.mass);
+              B.vel.z -= impZ * (1 / B.mass);
             }
           }
         }
@@ -318,7 +352,7 @@ function BingoCage({
     if (targetFrame < s.simFrame) {
       s.simFrame = -1;
     }
-    const stepsPerFrame = 4;
+    const stepsPerFrame = 2;
     const dt = 1 / (fps * stepsPerFrame);
     if (s.simFrame === -1) {
       s.rotationSpeed = 0;
@@ -410,7 +444,7 @@ function BingoCage({
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 491,
+      lineNumber: 566,
       columnNumber: 5
     },
     this

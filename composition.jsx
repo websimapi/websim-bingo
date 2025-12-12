@@ -198,11 +198,11 @@ const BingoCardClip = ({ match = {} }) => {
       "div",
       {
         style: {
-          width: Math.max(boardWidth + 40, 980),
-          padding: 20,
-          borderRadius: 20,
+          width: Math.max(boardWidth + 40, 1080),
+          padding: 30,
+          borderRadius: 30,
           background: "#ffffff",
-          boxShadow: "0 18px 50px rgba(0,0,0,0.12)",
+          boxShadow: "0 20px 60px rgba(0,0,0,0.15)",
           transform: `scale(${scale})`,
           opacity,
           display: "flex",
@@ -210,12 +210,12 @@ const BingoCardClip = ({ match = {} }) => {
           alignItems: "center"
         },
         children: [
-          /* @__PURE__ */ jsxDEV("div", { style: { marginBottom: 24, marginTop: -20, display: "flex", flexDirection: "row", alignItems: "center", gap: 32, justifyContent: "center" }, children: [
+          /* @__PURE__ */ jsxDEV("div", { style: { marginBottom: 30, marginTop: -20, display: "flex", flexDirection: "row", alignItems: "center", gap: 32, justifyContent: "center" }, children: [
             /* @__PURE__ */ jsxDEV(
               BingoCage,
               {
-                width: 750,
-                height: 650,
+                width: 850,
+                height: 750,
                 tappable: false,
                 autoSpin: false,
                 controlledSpin: isSpinningNow,
@@ -236,11 +236,11 @@ const BingoCardClip = ({ match = {} }) => {
               "div",
               {
                 style: {
-                  width: 260,
-                  height: 550,
-                  padding: 20,
-                  borderRadius: 20,
-                  border: "4px solid #ddd",
+                  width: 300,
+                  height: 650,
+                  padding: 24,
+                  borderRadius: 24,
+                  border: "6px solid #e0e0e0",
                   background: "#fafafa",
                   boxSizing: "border-box",
                   overflow: "hidden"
@@ -250,16 +250,16 @@ const BingoCardClip = ({ match = {} }) => {
                     "div",
                     {
                       style: {
-                        fontSize: 32,
+                        fontSize: 36,
                         fontWeight: 800,
-                        marginBottom: 16,
+                        marginBottom: 20,
                         textAlign: "center",
                         fontFamily: "Arial, Helvetica, sans-serif",
-                        color: "#333",
-                        borderBottom: "2px solid #ddd",
-                        paddingBottom: 8
+                        color: "#222",
+                        borderBottom: "3px solid #e0e0e0",
+                        paddingBottom: 12
                       },
-                      children: "Drawn"
+                      children: "DRAWN"
                     },
                     void 0,
                     false,
@@ -275,12 +275,12 @@ const BingoCardClip = ({ match = {} }) => {
                       style: {
                         display: "flex",
                         flexWrap: "wrap",
-                        gap: 12,
+                        gap: 16,
                         justifyContent: "center",
                         alignContent: "flex-start"
                       },
                       children: [
-                        replayDraws.length === 0 && /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 24, color: "#777", marginTop: 20 }, children: "Ready" }, void 0, false, {
+                        replayDraws.length === 0 && /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 24, color: "#999", marginTop: 40, fontWeight: 600 }, children: "Ready" }, void 0, false, {
                           fileName: "<stdin>",
                           lineNumber: 267,
                           columnNumber: 17
@@ -293,24 +293,24 @@ const BingoCardClip = ({ match = {} }) => {
                             "div",
                             {
                               style: {
-                                width: 80,
-                                height: 80,
-                                borderRadius: 40,
-                                border: "5px solid #2b2b2b",
+                                width: 100,
+                                height: 100,
+                                borderRadius: 50,
+                                border: "6px solid #2b2b2b",
                                 display: "flex",
                                 flexDirection: "column",
                                 alignItems: "center",
                                 justifyContent: "center",
                                 background: "#fff",
-                                boxShadow: "0 2px 6px rgba(0,0,0,0.1)"
+                                boxShadow: "0 4px 10px rgba(0,0,0,0.12)"
                               },
                               children: [
-                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 32, fontWeight: 800, color: "#555", lineHeight: 1, marginTop: 4 }, children: letter }, void 0, false, {
+                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 42, fontWeight: 800, color: "#555", lineHeight: 1, marginTop: 4 }, children: letter }, void 0, false, {
                                   fileName: "<stdin>",
                                   lineNumber: 289,
                                   columnNumber: 20
                                 }),
-                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 34, fontWeight: 900, lineHeight: 1, marginTop: -2 }, children: d.number }, void 0, false, {
+                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 44, fontWeight: 900, lineHeight: 1, marginTop: -4, color: "#111" }, children: d.number }, void 0, false, {
                                   fileName: "<stdin>",
                                   lineNumber: 290,
                                   columnNumber: 20
