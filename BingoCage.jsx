@@ -33,7 +33,7 @@ function BingoCage({
     scene.background = null;
     const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 2e3);
     const cageY = 80;
-    camera.position.set(0, cageY, 450);
+    camera.position.set(0, cageY, 360);
     camera.lookAt(0, cageY, 0);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
