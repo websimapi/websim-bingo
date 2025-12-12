@@ -11,6 +11,13 @@ const exampleCard = [
   ["12", "21", "39", "51", "68"],
   ["7", "24", "34", "46", "70"]
 ];
+function formatBallLabel(number) {
+  if (typeof number !== "number") return "";
+  const letters = ["B", "I", "N", "G", "O"];
+  const idx = Math.floor((number - 1) / 15);
+  const letter = letters[Math.max(0, Math.min(letters.length - 1, idx))];
+  return `${letter}${number}`;
+}
 function HeaderSmall() {
   const letters = ["B", "I", "N", "G", "O"];
   return /* @__PURE__ */ jsxDEV("div", { style: { display: "grid", gridTemplateColumns: "repeat(5, 92px)", gap: 8, justifyContent: "center", marginBottom: 12 }, children: letters.map((L) => /* @__PURE__ */ jsxDEV(
@@ -37,13 +44,13 @@ function HeaderSmall() {
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 21,
+      lineNumber: 30,
       columnNumber: 9
     },
     this
   )) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 19,
+    lineNumber: 28,
     columnNumber: 5
   }, this);
 }
@@ -178,8 +185,8 @@ function InteractiveApp() {
             /* @__PURE__ */ jsxDEV(
               BingoCage,
               {
-                width: 360,
-                height: 300,
+                width: 420,
+                height: 340,
                 onSpinStart: handleSpinStart,
                 onBallDraw: handleBallDraw
               },
@@ -187,7 +194,7 @@ function InteractiveApp() {
               false,
               {
                 fileName: "<stdin>",
-                lineNumber: 199,
+                lineNumber: 208,
                 columnNumber: 17
               },
               this
@@ -219,7 +226,7 @@ function InteractiveApp() {
                     false,
                     {
                       fileName: "<stdin>",
-                      lineNumber: 216,
+                      lineNumber: 225,
                       columnNumber: 19
                     },
                     this
@@ -227,38 +234,40 @@ function InteractiveApp() {
                   /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 }, children: [
                     actions.filter((a) => a.type === "draw").length === 0 && /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 11, color: "#777" }, children: "None yet" }, void 0, false, {
                       fileName: "<stdin>",
-                      lineNumber: 228,
+                      lineNumber: 237,
                       columnNumber: 23
                     }, this),
                     actions.filter((a) => a.type === "draw").map((d, idx) => /* @__PURE__ */ jsxDEV(
                       "div",
                       {
                         style: {
-                          minWidth: 28,
-                          height: 28,
-                          borderRadius: 14,
+                          minWidth: 34,
+                          height: 34,
+                          borderRadius: 17,
                           border: "2px solid #2b2b2b",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: 700,
-                          background: "#fff"
+                          background: "#fff",
+                          padding: "0 4px",
+                          boxSizing: "border-box"
                         },
-                        children: d.number
+                        children: formatBallLabel(d.number)
                       },
                       `${d.number}-${idx}`,
                       false,
                       {
                         fileName: "<stdin>",
-                        lineNumber: 233,
+                        lineNumber: 242,
                         columnNumber: 25
                       },
                       this
                     ))
                   ] }, void 0, true, {
                     fileName: "<stdin>",
-                    lineNumber: 226,
+                    lineNumber: 235,
                     columnNumber: 19
                   }, this)
                 ]
@@ -267,14 +276,14 @@ function InteractiveApp() {
               true,
               {
                 fileName: "<stdin>",
-                lineNumber: 206,
+                lineNumber: 215,
                 columnNumber: 17
               },
               this
             )
           ] }, void 0, true, {
             fileName: "<stdin>",
-            lineNumber: 198,
+            lineNumber: 207,
             columnNumber: 15
           }, this)
         },
@@ -282,14 +291,14 @@ function InteractiveApp() {
         false,
         {
           fileName: "<stdin>",
-          lineNumber: 188,
+          lineNumber: 197,
           columnNumber: 13
         },
         this
       ),
       /* @__PURE__ */ jsxDEV(HeaderSmall, {}, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 256,
+        lineNumber: 267,
         columnNumber: 13
       }, this),
       /* @__PURE__ */ jsxDEV("div", { style: { display: "grid", gridTemplateColumns: "repeat(5, 92px)", gap: 8, justifyContent: "center", marginTop: 6 }, children: exampleCard.map(
@@ -328,12 +337,12 @@ function InteractiveApp() {
                   zIndex: 0
                 } }, void 0, false, {
                   fileName: "<stdin>",
-                  lineNumber: 285,
+                  lineNumber: 296,
                   columnNumber: 25
                 }, this),
                 /* @__PURE__ */ jsxDEV("div", { style: { zIndex: 1, fontSize: 20 }, children: isFree ? "FREE" : cell }, void 0, false, {
                   fileName: "<stdin>",
-                  lineNumber: 295,
+                  lineNumber: 306,
                   columnNumber: 23
                 }, this)
               ]
@@ -342,7 +351,7 @@ function InteractiveApp() {
             true,
             {
               fileName: "<stdin>",
-              lineNumber: 263,
+              lineNumber: 274,
               columnNumber: 21
             },
             this
@@ -350,20 +359,20 @@ function InteractiveApp() {
         })
       ) }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 257,
+        lineNumber: 268,
         columnNumber: 13
       }, this)
     ] }, void 0, true, {
       fileName: "<stdin>",
-      lineNumber: 175,
+      lineNumber: 184,
       columnNumber: 11
     }, this) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 163,
+      lineNumber: 172,
       columnNumber: 9
     }, this) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 161,
+      lineNumber: 170,
       columnNumber: 7
     }, this),
     /* @__PURE__ */ jsxDEV("div", { style: { width: 360, height: 640, display: "flex", alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ jsxDEV("div", { style: { width: "100%", height: "100%", boxSizing: "border-box", borderRadius: 12, overflow: "hidden", boxShadow: "0 12px 36px rgba(0,0,0,0.12)" }, children: /* @__PURE__ */ jsxDEV(
@@ -384,17 +393,17 @@ function InteractiveApp() {
       false,
       {
         fileName: "<stdin>",
-        lineNumber: 310,
+        lineNumber: 321,
         columnNumber: 11
       },
       this
     ) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 309,
+      lineNumber: 320,
       columnNumber: 9
     }, this) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 308,
+      lineNumber: 319,
       columnNumber: 7
     }, this),
     /* @__PURE__ */ jsxDEV("div", { style: { width: 360, boxSizing: "border-box", padding: 12, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 12 }, children: [
@@ -413,7 +422,7 @@ function InteractiveApp() {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 329,
+            lineNumber: 340,
             columnNumber: 11
           },
           this
@@ -429,45 +438,45 @@ function InteractiveApp() {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 335,
+            lineNumber: 346,
             columnNumber: 11
           },
           this
         )
       ] }, void 0, true, {
         fileName: "<stdin>",
-        lineNumber: 328,
+        lineNumber: 339,
         columnNumber: 9
       }, this),
       /* @__PURE__ */ jsxDEV("div", { style: { width: "100%", fontSize: 12 }, children: [
         /* @__PURE__ */ jsxDEV("div", { style: { fontWeight: 700, marginBottom: 6 }, children: "Recorded actions JSON" }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 344,
+          lineNumber: 355,
           columnNumber: 11
         }, this),
         /* @__PURE__ */ jsxDEV("pre", { style: { whiteSpace: "pre-wrap", wordBreak: "break-word", background: "#f7f7f7", padding: 8, borderRadius: 6, maxHeight: 420, overflow: "auto" }, children: JSON.stringify(actions, null, 2) }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 345,
+          lineNumber: 356,
           columnNumber: 11
         }, this)
       ] }, void 0, true, {
         fileName: "<stdin>",
-        lineNumber: 343,
+        lineNumber: 354,
         columnNumber: 9
       }, this)
     ] }, void 0, true, {
       fileName: "<stdin>",
-      lineNumber: 327,
+      lineNumber: 338,
       columnNumber: 7
     }, this)
   ] }, void 0, true, {
     fileName: "<stdin>",
-    lineNumber: 159,
+    lineNumber: 168,
     columnNumber: 5
   }, this);
 }
 createRoot(document.getElementById("app")).render(/* @__PURE__ */ jsxDEV(InteractiveApp, {}, void 0, false, {
   fileName: "<stdin>",
-  lineNumber: 354,
+  lineNumber: 365,
   columnNumber: 51
 }));

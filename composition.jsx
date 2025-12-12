@@ -8,6 +8,13 @@ import {
   Sequence
 } from "remotion";
 import BingoCage from "./BingoCage.jsx";
+const formatBallLabel = (number) => {
+  if (typeof number !== "number") return "";
+  const letters = ["B", "I", "N", "G", "O"];
+  const idx = Math.floor((number - 1) / 15);
+  const letter = letters[Math.max(0, Math.min(letters.length - 1, idx))];
+  return `${letter}${number}`;
+};
 const COLORS = {
   bg: "#fffef8",
   gridStroke: "#2b2b2b",
@@ -58,7 +65,7 @@ const Header = () => {
         false,
         {
           fileName: "<stdin>",
-          lineNumber: 48,
+          lineNumber: 57,
           columnNumber: 9
         }
       ))
@@ -67,7 +74,7 @@ const Header = () => {
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 38,
+      lineNumber: 47,
       columnNumber: 5
     }
   );
@@ -118,7 +125,7 @@ const Cell = ({ value, highlighted, circleProgress, isHeader }) => {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 106,
+            lineNumber: 115,
             columnNumber: 9
           }
         ),
@@ -138,13 +145,13 @@ const Cell = ({ value, highlighted, circleProgress, isHeader }) => {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 122,
+            lineNumber: 131,
             columnNumber: 9
           }
         ),
         /* @__PURE__ */ jsxDEV("div", { style: { zIndex: 1 }, children: isFree ? "FREE" : value }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 133,
+          lineNumber: 142,
           columnNumber: 7
         })
       ]
@@ -153,7 +160,7 @@ const Cell = ({ value, highlighted, circleProgress, isHeader }) => {
     true,
     {
       fileName: "<stdin>",
-      lineNumber: 85,
+      lineNumber: 94,
       columnNumber: 5
     }
   );
@@ -214,8 +221,8 @@ const BingoCardClip = ({ match = {} }) => {
             /* @__PURE__ */ jsxDEV(
               BingoCage,
               {
-                width: 400,
-                height: 320,
+                width: 480,
+                height: 360,
                 tappable: false,
                 autoSpin: false,
                 controlledSpin: isSpinningNow
@@ -224,7 +231,7 @@ const BingoCardClip = ({ match = {} }) => {
               false,
               {
                 fileName: "<stdin>",
-                lineNumber: 213,
+                lineNumber: 222,
                 columnNumber: 11
               }
             ),
@@ -255,7 +262,7 @@ const BingoCardClip = ({ match = {} }) => {
                     false,
                     {
                       fileName: "<stdin>",
-                      lineNumber: 231,
+                      lineNumber: 240,
                       columnNumber: 13
                     }
                   ),
@@ -270,31 +277,33 @@ const BingoCardClip = ({ match = {} }) => {
                       children: [
                         replayDraws.length === 0 && /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 12, color: "#777" }, children: "None yet" }, void 0, false, {
                           fileName: "<stdin>",
-                          lineNumber: 249,
+                          lineNumber: 258,
                           columnNumber: 17
                         }),
                         replayDraws.map((d, idx) => /* @__PURE__ */ jsxDEV(
                           "div",
                           {
                             style: {
-                              minWidth: 32,
-                              height: 32,
-                              borderRadius: 16,
+                              minWidth: 40,
+                              height: 40,
+                              borderRadius: 20,
                               border: "2px solid #2b2b2b",
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "center",
-                              fontSize: 14,
+                              fontSize: 15,
                               fontWeight: 700,
-                              background: "#fff"
+                              background: "#fff",
+                              padding: "0 6px",
+                              boxSizing: "border-box"
                             },
-                            children: d.number
+                            children: formatBallLabel(d.number)
                           },
                           `${d.number}-${idx}`,
                           false,
                           {
                             fileName: "<stdin>",
-                            lineNumber: 252,
+                            lineNumber: 261,
                             columnNumber: 17
                           }
                         ))
@@ -304,7 +313,7 @@ const BingoCardClip = ({ match = {} }) => {
                     true,
                     {
                       fileName: "<stdin>",
-                      lineNumber: 241,
+                      lineNumber: 250,
                       columnNumber: 13
                     }
                   )
@@ -314,13 +323,13 @@ const BingoCardClip = ({ match = {} }) => {
               true,
               {
                 fileName: "<stdin>",
-                lineNumber: 221,
+                lineNumber: 230,
                 columnNumber: 11
               }
             )
           ] }, void 0, true, {
             fileName: "<stdin>",
-            lineNumber: 212,
+            lineNumber: 221,
             columnNumber: 9
           }),
           /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: /* @__PURE__ */ jsxDEV("div", { style: { display: "grid", gridTemplateColumns: `repeat(5, ${CELL}px)`, gap: GAP }, children: gridRows.map(
@@ -340,18 +349,18 @@ const BingoCardClip = ({ match = {} }) => {
                 false,
                 {
                   fileName: "<stdin>",
-                  lineNumber: 290,
+                  lineNumber: 301,
                   columnNumber: 19
                 }
               );
             })
           ) }, void 0, false, {
             fileName: "<stdin>",
-            lineNumber: 276,
+            lineNumber: 287,
             columnNumber: 11
           }) }, void 0, false, {
             fileName: "<stdin>",
-            lineNumber: 274,
+            lineNumber: 285,
             columnNumber: 9
           })
         ]
@@ -360,24 +369,24 @@ const BingoCardClip = ({ match = {} }) => {
       true,
       {
         fileName: "<stdin>",
-        lineNumber: 198,
+        lineNumber: 207,
         columnNumber: 7
       }
     ),
     replayDraws.map(
       (d, idx) => d.audioUrl ? /* @__PURE__ */ jsxDEV(Sequence, { from: d.frame, children: /* @__PURE__ */ jsxDEV(Audio, { src: d.audioUrl }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 310,
+        lineNumber: 321,
         columnNumber: 13
       }) }, `${d.number}-${idx}`, false, {
         fileName: "<stdin>",
-        lineNumber: 309,
+        lineNumber: 320,
         columnNumber: 11
       }) : null
     )
   ] }, void 0, true, {
     fileName: "<stdin>",
-    lineNumber: 197,
+    lineNumber: 206,
     columnNumber: 5
   });
 };
