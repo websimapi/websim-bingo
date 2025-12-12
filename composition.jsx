@@ -3,7 +3,9 @@ import React from "react";
 import {
   AbsoluteFill,
   useCurrentFrame,
-  interpolate
+  interpolate,
+  Audio,
+  Sequence
 } from "remotion";
 import BingoCage from "./BingoCage.jsx";
 const COLORS = {
@@ -56,7 +58,7 @@ const Header = () => {
         false,
         {
           fileName: "<stdin>",
-          lineNumber: 46,
+          lineNumber: 48,
           columnNumber: 9
         }
       ))
@@ -65,7 +67,7 @@ const Header = () => {
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 36,
+      lineNumber: 38,
       columnNumber: 5
     }
   );
@@ -116,7 +118,7 @@ const Cell = ({ value, highlighted, circleProgress, isHeader }) => {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 104,
+            lineNumber: 106,
             columnNumber: 9
           }
         ),
@@ -136,13 +138,13 @@ const Cell = ({ value, highlighted, circleProgress, isHeader }) => {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 120,
+            lineNumber: 122,
             columnNumber: 9
           }
         ),
         /* @__PURE__ */ jsxDEV("div", { style: { zIndex: 1 }, children: isFree ? "FREE" : value }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 131,
+          lineNumber: 133,
           columnNumber: 7
         })
       ]
@@ -151,7 +153,7 @@ const Cell = ({ value, highlighted, circleProgress, isHeader }) => {
     true,
     {
       fileName: "<stdin>",
-      lineNumber: 83,
+      lineNumber: 85,
       columnNumber: 5
     }
   );
@@ -162,6 +164,7 @@ const BingoCardClip = ({ match = {} }) => {
   const highlights = match.highlights || [];
   const replayActions = Array.isArray(match.replayActions) ? match.replayActions : [];
   const spinWindows = Array.isArray(match.replaySpinWindows) ? match.replaySpinWindows : [];
+  const replayDraws = Array.isArray(match.replayDraws) ? match.replayDraws : [];
   const cellProgress = {};
   const needsRowShift = card.length === 5;
   replayActions.forEach((a) => {
@@ -189,87 +192,192 @@ const BingoCardClip = ({ match = {} }) => {
   const lettersRow = ["B", "I", "N", "G", "O"];
   const gridRows = card.length === 5 ? [lettersRow, ...card] : card;
   const boardWidth = CELL * 5 + GAP * 4;
-  return /* @__PURE__ */ jsxDEV(AbsoluteFill, { style: { background: COLORS.bg, justifyContent: "center", alignItems: "center" }, children: /* @__PURE__ */ jsxDEV(
-    "div",
-    {
-      style: {
-        width: boardWidth + 40,
-        // slightly reduced extra padding so board appears larger
-        padding: 20,
-        borderRadius: 20,
-        background: "#ffffff",
-        boxShadow: "0 18px 50px rgba(0,0,0,0.12)",
-        transform: `scale(${scale})`,
-        opacity,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center"
-      },
-      children: [
-        /* @__PURE__ */ jsxDEV("div", { style: { marginBottom: 12, marginTop: -12 }, children: /* @__PURE__ */ jsxDEV(
-          BingoCage,
-          {
-            width: 560,
-            height: 420,
-            tappable: false,
-            autoSpin: false,
-            controlledSpin: isSpinningNow
-          },
-          void 0,
-          false,
-          {
-            fileName: "<stdin>",
-            lineNumber: 208,
-            columnNumber: 11
-          }
-        ) }, void 0, false, {
-          fileName: "<stdin>",
-          lineNumber: 207,
-          columnNumber: 9
-        }),
-        /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: /* @__PURE__ */ jsxDEV("div", { style: { display: "grid", gridTemplateColumns: `repeat(5, ${CELL}px)`, gap: GAP }, children: gridRows.map(
-          (row, rIdx) => row.map((cell, cIdx) => {
-            const highlighted = Array.isArray(highlights) && highlights[rIdx] && highlights[rIdx][cIdx];
-            const progress = cellProgress[`${rIdx}-${cIdx}`] ?? 0;
-            const isHeader = rIdx === 0 && Array.isArray(gridRows[0]) && String(gridRows[0][0]).length === 1 && gridRows[0].length === 5;
-            return /* @__PURE__ */ jsxDEV(
-              Cell,
+  return /* @__PURE__ */ jsxDEV(AbsoluteFill, { style: { background: COLORS.bg, justifyContent: "center", alignItems: "center" }, children: [
+    /* @__PURE__ */ jsxDEV(
+      "div",
+      {
+        style: {
+          width: boardWidth + 40,
+          // slightly reduced extra padding so board appears larger
+          padding: 20,
+          borderRadius: 20,
+          background: "#ffffff",
+          boxShadow: "0 18px 50px rgba(0,0,0,0.12)",
+          transform: `scale(${scale})`,
+          opacity,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center"
+        },
+        children: [
+          /* @__PURE__ */ jsxDEV("div", { style: { marginBottom: 12, marginTop: -12, display: "flex", flexDirection: "row", alignItems: "flex-start", gap: 16 }, children: [
+            /* @__PURE__ */ jsxDEV(
+              BingoCage,
               {
-                value: cell,
-                highlighted,
-                circleProgress: progress,
-                isHeader
+                width: 400,
+                height: 320,
+                tappable: false,
+                autoSpin: false,
+                controlledSpin: isSpinningNow
               },
-              `${rIdx}-${cIdx}`,
+              void 0,
               false,
               {
                 fileName: "<stdin>",
-                lineNumber: 233,
-                columnNumber: 19
+                lineNumber: 213,
+                columnNumber: 11
               }
-            );
+            ),
+            /* @__PURE__ */ jsxDEV(
+              "div",
+              {
+                style: {
+                  minWidth: 120,
+                  padding: 8,
+                  borderRadius: 12,
+                  border: "2px solid #ddd",
+                  background: "#fafafa",
+                  boxSizing: "border-box"
+                },
+                children: [
+                  /* @__PURE__ */ jsxDEV(
+                    "div",
+                    {
+                      style: {
+                        fontSize: 18,
+                        fontWeight: 700,
+                        marginBottom: 6,
+                        fontFamily: "Arial, Helvetica, sans-serif"
+                      },
+                      children: "Drawn"
+                    },
+                    void 0,
+                    false,
+                    {
+                      fileName: "<stdin>",
+                      lineNumber: 231,
+                      columnNumber: 13
+                    }
+                  ),
+                  /* @__PURE__ */ jsxDEV(
+                    "div",
+                    {
+                      style: {
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: 6
+                      },
+                      children: [
+                        replayDraws.length === 0 && /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 12, color: "#777" }, children: "None yet" }, void 0, false, {
+                          fileName: "<stdin>",
+                          lineNumber: 249,
+                          columnNumber: 17
+                        }),
+                        replayDraws.map((d, idx) => /* @__PURE__ */ jsxDEV(
+                          "div",
+                          {
+                            style: {
+                              minWidth: 32,
+                              height: 32,
+                              borderRadius: 16,
+                              border: "2px solid #2b2b2b",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              fontSize: 14,
+                              fontWeight: 700,
+                              background: "#fff"
+                            },
+                            children: d.number
+                          },
+                          `${d.number}-${idx}`,
+                          false,
+                          {
+                            fileName: "<stdin>",
+                            lineNumber: 252,
+                            columnNumber: 17
+                          }
+                        ))
+                      ]
+                    },
+                    void 0,
+                    true,
+                    {
+                      fileName: "<stdin>",
+                      lineNumber: 241,
+                      columnNumber: 13
+                    }
+                  )
+                ]
+              },
+              void 0,
+              true,
+              {
+                fileName: "<stdin>",
+                lineNumber: 221,
+                columnNumber: 11
+              }
+            )
+          ] }, void 0, true, {
+            fileName: "<stdin>",
+            lineNumber: 212,
+            columnNumber: 9
+          }),
+          /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: /* @__PURE__ */ jsxDEV("div", { style: { display: "grid", gridTemplateColumns: `repeat(5, ${CELL}px)`, gap: GAP }, children: gridRows.map(
+            (row, rIdx) => row.map((cell, cIdx) => {
+              const highlighted = Array.isArray(highlights) && highlights[rIdx] && highlights[rIdx][cIdx];
+              const progress = cellProgress[`${rIdx}-${cIdx}`] ?? 0;
+              const isHeader = rIdx === 0 && Array.isArray(gridRows[0]) && String(gridRows[0][0]).length === 1 && gridRows[0].length === 5;
+              return /* @__PURE__ */ jsxDEV(
+                Cell,
+                {
+                  value: cell,
+                  highlighted,
+                  circleProgress: progress,
+                  isHeader
+                },
+                `${rIdx}-${cIdx}`,
+                false,
+                {
+                  fileName: "<stdin>",
+                  lineNumber: 290,
+                  columnNumber: 19
+                }
+              );
+            })
+          ) }, void 0, false, {
+            fileName: "<stdin>",
+            lineNumber: 276,
+            columnNumber: 11
+          }) }, void 0, false, {
+            fileName: "<stdin>",
+            lineNumber: 274,
+            columnNumber: 9
           })
-        ) }, void 0, false, {
-          fileName: "<stdin>",
-          lineNumber: 219,
-          columnNumber: 11
-        }) }, void 0, false, {
-          fileName: "<stdin>",
-          lineNumber: 217,
-          columnNumber: 9
-        })
-      ]
-    },
-    void 0,
-    true,
-    {
-      fileName: "<stdin>",
-      lineNumber: 193,
-      columnNumber: 7
-    }
-  ) }, void 0, false, {
+        ]
+      },
+      void 0,
+      true,
+      {
+        fileName: "<stdin>",
+        lineNumber: 198,
+        columnNumber: 7
+      }
+    ),
+    replayDraws.map(
+      (d, idx) => d.audioUrl ? /* @__PURE__ */ jsxDEV(Sequence, { from: d.frame, children: /* @__PURE__ */ jsxDEV(Audio, { src: d.audioUrl }, void 0, false, {
+        fileName: "<stdin>",
+        lineNumber: 310,
+        columnNumber: 13
+      }) }, `${d.number}-${idx}`, false, {
+        fileName: "<stdin>",
+        lineNumber: 309,
+        columnNumber: 11
+      }) : null
+    )
+  ] }, void 0, true, {
     fileName: "<stdin>",
-    lineNumber: 192,
+    lineNumber: 197,
     columnNumber: 5
   });
 };

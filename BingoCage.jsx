@@ -1,7 +1,15 @@
 import { jsxDEV } from "react/jsx-dev-runtime";
 import React, { useRef, useEffect } from "react";
 import * as THREE from "three";
-function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = false, onSpinStart, controlledSpin = null }) {
+function BingoCage({
+  width = 560,
+  height = 420,
+  tappable = true,
+  autoSpin = false,
+  onSpinStart,
+  onBallDraw,
+  controlledSpin = null
+}) {
   const mountRef = useRef(null);
   const rafRef = useRef(null);
   const stateRef = useRef({
@@ -13,7 +21,9 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
     spinning: false,
     rotationSpeed: 0,
     lastTime: 0,
-    acc: 0
+    acc: 0,
+    R: 0,
+    hatchMesh: null
   });
   const controlledSpinRef = useRef(controlledSpin);
   useEffect(() => {
@@ -74,6 +84,15 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
     hubRight.rotation.z = Math.PI / 2;
     hubRight.position.x = R + 5;
     wireGroup.add(hubRight);
+    const hatchGeo = new THREE.BoxGeometry(70, 4, 40);
+    const hatchMat = new THREE.MeshStandardMaterial({
+      color: 13421772,
+      metalness: 0.8,
+      roughness: 0.3
+    });
+    const hatchMesh = new THREE.Mesh(hatchGeo, hatchMat);
+    hatchMesh.position.set(0, -R - 6, 0);
+    cageGroup.add(hatchMesh);
     const balls = [];
     const BALL_RADIUS = 8;
     const ballGeom = new THREE.SphereGeometry(BALL_RADIUS, 32, 16);
@@ -124,10 +143,34 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
       labelPlane.position.set(0, 0, BALL_RADIUS + 0.1);
       m.add(labelPlane);
       scene.add(m);
-      const vel = new THREE.Vector3((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
-      balls.push({ mesh: m, vel, mass: 0.027, radius: BALL_RADIUS, labelPlane });
+      const vel = new THREE.Vector3(
+        (Math.random() - 0.5) * 10,
+        (Math.random() - 0.5) * 10,
+        (Math.random() - 0.5) * 10
+      );
+      balls.push({
+        mesh: m,
+        vel,
+        mass: 0.027,
+        radius: BALL_RADIUS,
+        labelPlane,
+        number,
+        drawn: false
+      });
     }
-    stateRef.current = { scene, camera, renderer, cageGroup, wireGroup, balls, spinning: false, rotationSpeed: 0, R, acc: 0 };
+    stateRef.current = {
+      scene,
+      camera,
+      renderer,
+      cageGroup,
+      wireGroup,
+      balls,
+      spinning: false,
+      rotationSpeed: 0,
+      R,
+      acc: 0,
+      hatchMesh
+    };
     if (autoSpin) {
       stateRef.current.spinning = true;
     }
@@ -161,6 +204,7 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
         const cagePos = s.cageGroup.position;
         for (let i = 0; i < s.balls.length; i++) {
           const b = s.balls[i];
+          if (b.drawn) continue;
           b.vel.addScaledVector(GRAVITY, FIXED_DT);
           b.vel.multiplyScalar(damping);
           b.mesh.position.addScaledVector(b.vel, FIXED_DT);
@@ -192,6 +236,7 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
           for (let j = i + 1; j < s.balls.length; j++) {
             const A = s.balls[i];
             const B = s.balls[j];
+            if (A.drawn || B.drawn) continue;
             const n = new THREE.Vector3().subVectors(A.mesh.position, B.mesh.position);
             const distSq = n.lengthSq();
             const rSum = A.radius + B.radius;
@@ -233,6 +278,24 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
   useEffect(() => {
     controlledSpinRef.current = controlledSpin;
   }, [controlledSpin]);
+  const drawRandomBall = () => {
+    const s = stateRef.current;
+    if (!s) return;
+    const available = s.balls.filter((b) => !b.drawn);
+    if (!available.length) return;
+    const chosen = available[Math.floor(Math.random() * available.length)];
+    chosen.drawn = true;
+    const cageCenter = s.cageGroup.position;
+    chosen.mesh.position.set(
+      cageCenter.x,
+      cageCenter.y - s.R - 14,
+      cageCenter.z + 40
+    );
+    chosen.vel.set(0, 0, 0);
+    if (typeof onBallDraw === "function") {
+      onBallDraw(chosen.number);
+    }
+  };
   const handleTap = () => {
     const s = stateRef.current;
     if (!s) return;
@@ -254,29 +317,63 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
       }, 1500 + Math.random() * 1e3);
     }
   };
-  return /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", justifyContent: "center" }, children: /* @__PURE__ */ jsxDEV(
-    "div",
-    {
-      ref: mountRef,
-      onClick: () => {
-        if (tappable) handleTap();
+  return /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: [
+    /* @__PURE__ */ jsxDEV(
+      "div",
+      {
+        ref: mountRef,
+        onClick: () => {
+          if (tappable) handleTap();
+        },
+        onTouchStart: () => {
+          if (tappable) handleTap();
+        },
+        style: {
+          width,
+          height,
+          borderRadius: 12,
+          overflow: "hidden",
+          touchAction: "manipulation",
+          cursor: tappable ? "pointer" : "default"
+        }
       },
-      onTouchStart: () => {
-        if (tappable) handleTap();
+      void 0,
+      false,
+      {
+        fileName: "<stdin>",
+        lineNumber: 461,
+        columnNumber: 7
       },
-      style: { width, height, borderRadius: 12, overflow: "hidden", touchAction: "manipulation", cursor: tappable ? "pointer" : "default" }
-    },
-    void 0,
-    false,
-    {
-      fileName: "<stdin>",
-      lineNumber: 388,
-      columnNumber: 7
-    },
-    this
-  ) }, void 0, false, {
+      this
+    ),
+    tappable && /* @__PURE__ */ jsxDEV(
+      "button",
+      {
+        type: "button",
+        onClick: drawRandomBall,
+        style: {
+          marginTop: 6,
+          padding: "4px 10px",
+          borderRadius: 8,
+          border: "none",
+          background: "#ff6b6b",
+          color: "#fff",
+          fontSize: 12
+        },
+        children: "Draw Ball"
+      },
+      void 0,
+      false,
+      {
+        fileName: "<stdin>",
+        lineNumber: 475,
+        columnNumber: 9
+      },
+      this
+    )
+  ] }, void 0, true, {
     fileName: "<stdin>",
-    lineNumber: 387,
+    lineNumber: 460,
     columnNumber: 5
   }, this);
 }
