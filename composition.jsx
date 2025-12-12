@@ -220,7 +220,7 @@ const BingoCardClip = ({ match = {} }) => {
                 autoSpin: false,
                 controlledSpin: isSpinningNow,
                 drawnNumbers,
-                frameForRender: frame
+                frame
               },
               void 0,
               false,

@@ -11,8 +11,8 @@ function BingoCage({
   controlledSpin = null,
   drawnNumbers = [],
   // New prop to sync drawn balls from replay data
-  frameForRender = null
-  // When provided (Remotion), drive animation per frame instead of rAF
+  frame = null
+  // Driven by Remotion frame if provided
 }) {
   const mountRef = useRef(null);
   const rafRef = useRef(null);
@@ -33,7 +33,6 @@ function BingoCage({
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
-    const isFrameDriven = frameForRender !== null;
     const scene = new THREE.Scene();
     scene.background = null;
     const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 2e3);
@@ -126,22 +125,23 @@ function BingoCage({
       m.position.copy(pos).add(new THREE.Vector3(0, cageGroup.position.y, 0));
       const label = number.toString();
       const canvas = document.createElement("canvas");
-      canvas.width = 64;
-      canvas.height = 64;
+      canvas.width = 256;
+      canvas.height = 256;
       const ctx = canvas.getContext("2d");
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(32, 32, 30, 0, Math.PI * 2);
+      ctx.arc(128, 128, 120, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = "#" + new THREE.Color(groupColors[group % 5]).getHexString();
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 16;
       ctx.stroke();
       ctx.fillStyle = "#111";
-      ctx.font = "bold 32px Arial";
+      ctx.font = "bold 120px Arial, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(label, 32, 34);
+      ctx.fillText(label, 128, 136);
       const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
       tex.minFilter = THREE.LinearFilter;
       const labelMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
       const labelPlane = new THREE.Mesh(new THREE.PlaneGeometry(BALL_RADIUS * 1.8, BALL_RADIUS * 1.8), labelMat);
@@ -185,12 +185,9 @@ function BingoCage({
     const cageRestitution = 0.5;
     const maxSpeed = 300;
     const positionCorrection = 0.5;
-    const animate = (time) => {
+    const stepPhysics = (dt) => {
       const s = stateRef.current;
       if (!s) return;
-      const now = time / 1e3;
-      let dt = Math.min(0.05, now - (s.lastTime || now));
-      s.lastTime = now;
       s.acc += dt;
       if (controlledSpinRef.current !== null) {
         s.spinning = !!controlledSpinRef.current;
@@ -271,24 +268,38 @@ function BingoCage({
         s.balls[i].labelPlane.lookAt(camera.position);
       }
       renderer.render(scene, camera);
+    };
+    stateRef.current.stepPhysics = stepPhysics;
+    const animate = (time) => {
+      const s = stateRef.current;
+      if (!s) return;
+      const now = time / 1e3;
+      const dt = Math.min(0.05, now - (s.lastTime || now));
+      s.lastTime = now;
+      stepPhysics(dt);
       rafRef.current = requestAnimationFrame(animate);
     };
-    if (!isFrameDriven) {
+    if (typeof frame !== "number") {
       rafRef.current = requestAnimationFrame(animate);
     } else {
       renderer.render(scene, camera);
     }
     return () => {
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-      }
+      cancelAnimationFrame(rafRef.current);
       if (stateRef.current) {
         stateRef.current.renderer.dispose();
-        mount.removeChild(stateRef.current.renderer.domElement);
+        if (mount.contains(stateRef.current.renderer.domElement)) {
+          mount.removeChild(stateRef.current.renderer.domElement);
+        }
         stateRef.current = null;
       }
     };
   }, [width, height, autoSpin]);
+  useEffect(() => {
+    if (typeof frame === "number" && stateRef.current && stateRef.current.stepPhysics) {
+      stateRef.current.stepPhysics(1 / 30);
+    }
+  }, [frame]);
   useEffect(() => {
     const s = stateRef.current;
     if (!s || !drawnNumbers) return;
@@ -304,24 +315,6 @@ function BingoCage({
   useEffect(() => {
     controlledSpinRef.current = controlledSpin;
   }, [controlledSpin]);
-  useEffect(() => {
-    if (frameForRender === null) return;
-    const s = stateRef.current;
-    if (!s || !s.wireGroup || !s.camera || !s.renderer) return;
-    const dt = 1 / 30;
-    if (controlledSpinRef.current) {
-      s.spinning = true;
-      s.rotationSpeed = Math.min(8, s.rotationSpeed + dt * 5);
-    } else {
-      s.spinning = false;
-      s.rotationSpeed = Math.max(0, s.rotationSpeed - dt * 2.5);
-    }
-    s.wireGroup.rotation.x += s.rotationSpeed * dt;
-    for (let i = 0; i < s.balls.length; i++) {
-      s.balls[i].labelPlane.lookAt(s.camera.position);
-    }
-    s.renderer.render(s.scene, s.camera);
-  }, [frameForRender]);
   const drawRandomBall = () => {
     const s = stateRef.current;
     if (!s) return;
@@ -397,13 +390,13 @@ function BingoCage({
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 542,
+      lineNumber: 535,
       columnNumber: 7
     },
     this
   ) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 541,
+    lineNumber: 534,
     columnNumber: 5
   }, this);
 }
