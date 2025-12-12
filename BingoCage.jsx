@@ -33,7 +33,7 @@ function BingoCage({
     scene.background = null;
     const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 2e3);
     const cageY = 80;
-    camera.position.set(0, cageY, 360);
+    camera.position.set(0, cageY, 550);
     camera.lookAt(0, cageY, 0);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
@@ -94,7 +94,7 @@ function BingoCage({
     hatchMesh.position.set(0, -R - 6, 0);
     cageGroup.add(hatchMesh);
     const balls = [];
-    const BALL_RADIUS = 8;
+    const BALL_RADIUS = 16;
     const ballGeom = new THREE.SphereGeometry(BALL_RADIUS, 32, 16);
     const ballBaseMat = new THREE.MeshStandardMaterial({
       color: 16777215,
@@ -121,21 +121,21 @@ function BingoCage({
       m.position.copy(pos).add(new THREE.Vector3(0, cageGroup.position.y, 0));
       const label = number.toString();
       const canvas = document.createElement("canvas");
-      canvas.width = 64;
-      canvas.height = 64;
+      canvas.width = 128;
+      canvas.height = 128;
       const ctx = canvas.getContext("2d");
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(32, 32, 30, 0, Math.PI * 2);
+      ctx.arc(64, 64, 60, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = "#" + new THREE.Color(groupColors[group % 5]).getHexString();
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 8;
       ctx.stroke();
       ctx.fillStyle = "#111";
-      ctx.font = "bold 32px Arial";
+      ctx.font = "bold 64px Arial";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(label, 32, 34);
+      ctx.fillText(label, 64, 68);
       const tex = new THREE.CanvasTexture(canvas);
       tex.minFilter = THREE.LinearFilter;
       const labelMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
@@ -353,13 +353,13 @@ function BingoCage({
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 479,
+      lineNumber: 480,
       columnNumber: 7
     },
     this
   ) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 478,
+    lineNumber: 479,
     columnNumber: 5
   }, this);
 }

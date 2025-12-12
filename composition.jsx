@@ -288,10 +288,10 @@ const BingoCardClip = ({ match = {} }) => {
                             "div",
                             {
                               style: {
-                                width: 64,
-                                height: 64,
-                                borderRadius: 32,
-                                border: "4px solid #2b2b2b",
+                                width: 80,
+                                height: 80,
+                                borderRadius: 40,
+                                border: "5px solid #2b2b2b",
                                 display: "flex",
                                 flexDirection: "column",
                                 alignItems: "center",
@@ -300,12 +300,12 @@ const BingoCardClip = ({ match = {} }) => {
                                 boxShadow: "0 2px 6px rgba(0,0,0,0.1)"
                               },
                               children: [
-                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 14, fontWeight: 800, color: "#555", lineHeight: 1 }, children: letter }, void 0, false, {
+                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 20, fontWeight: 800, color: "#555", lineHeight: 1, marginTop: 4 }, children: letter }, void 0, false, {
                                   fileName: "<stdin>",
                                   lineNumber: 279,
                                   columnNumber: 20
                                 }),
-                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 28, fontWeight: 900, lineHeight: 1, marginTop: 0 }, children: d.number }, void 0, false, {
+                                /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 34, fontWeight: 900, lineHeight: 1, marginTop: -2 }, children: d.number }, void 0, false, {
                                   fileName: "<stdin>",
                                   lineNumber: 280,
                                   columnNumber: 20

@@ -241,9 +241,9 @@ function InteractiveApp() {
                         "div",
                         {
                           style: {
-                            width: 48,
-                            height: 48,
-                            borderRadius: 24,
+                            width: 60,
+                            height: 60,
+                            borderRadius: 30,
                             border: "3px solid #2b2b2b",
                             display: "flex",
                             flexDirection: "column",
@@ -254,12 +254,12 @@ function InteractiveApp() {
                             color: "#111"
                           },
                           children: [
-                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 10, fontWeight: 800, color: "#555" }, children: letter }, void 0, false, {
+                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 14, fontWeight: 800, color: "#555", marginTop: 2 }, children: letter }, void 0, false, {
                               fileName: "<stdin>",
                               lineNumber: 256,
                               columnNumber: 27
                             }, this),
-                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 18, fontWeight: 900 }, children: d.number }, void 0, false, {
+                            /* @__PURE__ */ jsxDEV("div", { style: { fontSize: 24, fontWeight: 900, marginTop: -2 }, children: d.number }, void 0, false, {
                               fileName: "<stdin>",
                               lineNumber: 257,
                               columnNumber: 27
