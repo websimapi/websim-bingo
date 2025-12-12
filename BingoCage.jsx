@@ -1,7 +1,7 @@
 import { jsxDEV } from "react/jsx-dev-runtime";
 import React, { useRef, useEffect } from "react";
 import * as THREE from "three";
-function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = false }) {
+function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = false, onSpinStart }) {
   const mountRef = useRef(null);
   const rafRef = useRef(null);
   const stateRef = useRef({
@@ -230,6 +230,9 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
   const handleTap = () => {
     const s = stateRef.current;
     if (!s) return;
+    if (typeof onSpinStart === "function") {
+      onSpinStart();
+    }
     s.spinning = true;
     s.rotationSpeed = Math.max(4, s.rotationSpeed + 4 + Math.random() * 2);
     s.balls.forEach((b) => {
@@ -260,13 +263,13 @@ function BingoCage({ width = 560, height = 420, tappable = true, autoSpin = fals
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 372,
+      lineNumber: 375,
       columnNumber: 7
     },
     this
   ) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 371,
+    lineNumber: 374,
     columnNumber: 5
   }, this);
 }

@@ -53,7 +53,12 @@ function InteractiveApp() {
   const [isReplayMode, setIsReplayMode] = useState(false);
   const handleCellTap = (r, c) => {
     const t = Date.now();
-    const next = [...actions, { r, c, t }];
+    const next = [...actions, { type: "tap", r, c, t }];
+    setActions(next);
+  };
+  const handleSpinStart = () => {
+    const t = Date.now();
+    const next = [...actions, { type: "spin", t }];
     setActions(next);
   };
   const clearActions = () => {
@@ -66,13 +71,18 @@ function InteractiveApp() {
     if (actions.length === 0) return { card: exampleCard, highlights: [], durationInFrames: 150 };
     const sorted = [...actions].sort((a, b) => a.t - b.t);
     const t0 = sorted[0].t;
-    const actionsWithFrame = sorted.map((a, idx) => {
+    const tapActions = sorted.filter((a) => a.type === "tap");
+    const spinActions = sorted.filter((a) => a.type === "spin");
+    const actionsWithFrame = tapActions.map((a, idx) => {
       const msOffset = a.t - t0;
       const frameFromTime = Math.round(msOffset / 1e3 * 30);
       const frame = Math.max(0, frameFromTime + idx * 6);
       return { r: a.r + 1, c: a.c, frame };
     });
-    const maxFrame = actionsWithFrame.reduce((m, a) => Math.max(m, a.frame), 0);
+    const maxTapFrame = actionsWithFrame.reduce((m, a) => Math.max(m, a.frame), 0);
+    const maxSpinOffsetMs = spinActions.length ? spinActions.reduce((m, a) => Math.max(m, a.t - t0), 0) : 0;
+    const maxSpinFrame = Math.round(maxSpinOffsetMs / 1e3 * 30);
+    const maxFrame = Math.max(maxTapFrame, maxSpinFrame);
     const durationInFrames = Math.max(150, maxFrame + 30);
     const lettersRow = ["B", "I", "N", "G", "O"];
     const cardWithHeader = [lettersRow, ...exampleCard];
@@ -102,24 +112,24 @@ function InteractiveApp() {
       flexDirection: "column",
       alignItems: "center"
     }, children: [
-      /* @__PURE__ */ jsxDEV("div", { style: { width: 560, height: 420, display: "flex", justifyContent: "center", alignItems: "center", marginBottom: 12 }, children: /* @__PURE__ */ jsxDEV(BingoCage, { width: 520, height: 360 }, void 0, false, {
+      /* @__PURE__ */ jsxDEV("div", { style: { width: 560, height: 420, display: "flex", justifyContent: "center", alignItems: "center", marginBottom: 12 }, children: /* @__PURE__ */ jsxDEV(BingoCage, { width: 520, height: 360, onSpinStart: handleSpinStart }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 114,
+        lineNumber: 132,
         columnNumber: 15
       }, this) }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 113,
+        lineNumber: 131,
         columnNumber: 13
       }, this),
       /* @__PURE__ */ jsxDEV(HeaderSmall, {}, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 117,
+        lineNumber: 135,
         columnNumber: 13
       }, this),
       /* @__PURE__ */ jsxDEV("div", { style: { display: "grid", gridTemplateColumns: "repeat(5, 92px)", gap: 8, justifyContent: "center", marginTop: 6 }, children: exampleCard.map(
         (row, rIdx) => row.map((cell, cIdx) => {
           const isFree = typeof cell === "string" && cell.toLowerCase().includes("free");
-          const tapped = actions.some((a) => a.r === rIdx && a.c === cIdx);
+          const tapped = actions.some((a) => a.type === "tap" && a.r === rIdx && a.c === cIdx);
           return /* @__PURE__ */ jsxDEV(
             "button",
             {
@@ -152,12 +162,12 @@ function InteractiveApp() {
                   zIndex: 0
                 } }, void 0, false, {
                   fileName: "<stdin>",
-                  lineNumber: 146,
+                  lineNumber: 164,
                   columnNumber: 25
                 }, this),
                 /* @__PURE__ */ jsxDEV("div", { style: { zIndex: 1, fontSize: 20 }, children: isFree ? "FREE" : cell }, void 0, false, {
                   fileName: "<stdin>",
-                  lineNumber: 156,
+                  lineNumber: 174,
                   columnNumber: 23
                 }, this)
               ]
@@ -166,7 +176,7 @@ function InteractiveApp() {
             true,
             {
               fileName: "<stdin>",
-              lineNumber: 124,
+              lineNumber: 142,
               columnNumber: 21
             },
             this
@@ -174,20 +184,20 @@ function InteractiveApp() {
         })
       ) }, void 0, false, {
         fileName: "<stdin>",
-        lineNumber: 118,
+        lineNumber: 136,
         columnNumber: 13
       }, this)
     ] }, void 0, true, {
       fileName: "<stdin>",
-      lineNumber: 100,
+      lineNumber: 118,
       columnNumber: 11
     }, this) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 88,
+      lineNumber: 106,
       columnNumber: 9
     }, this) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 86,
+      lineNumber: 104,
       columnNumber: 7
     }, this),
     /* @__PURE__ */ jsxDEV("div", { style: { width: 360, height: 640, display: "flex", alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ jsxDEV("div", { style: { width: "100%", height: "100%", boxSizing: "border-box", borderRadius: 12, overflow: "hidden", boxShadow: "0 12px 36px rgba(0,0,0,0.12)" }, children: /* @__PURE__ */ jsxDEV(
@@ -208,17 +218,17 @@ function InteractiveApp() {
       false,
       {
         fileName: "<stdin>",
-        lineNumber: 171,
+        lineNumber: 189,
         columnNumber: 11
       },
       this
     ) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 170,
+      lineNumber: 188,
       columnNumber: 9
     }, this) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 169,
+      lineNumber: 187,
       columnNumber: 7
     }, this),
     /* @__PURE__ */ jsxDEV("div", { style: { width: 360, boxSizing: "border-box", padding: 12, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 12 }, children: [
@@ -237,7 +247,7 @@ function InteractiveApp() {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 190,
+            lineNumber: 208,
             columnNumber: 11
           },
           this
@@ -253,45 +263,45 @@ function InteractiveApp() {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 196,
+            lineNumber: 214,
             columnNumber: 11
           },
           this
         )
       ] }, void 0, true, {
         fileName: "<stdin>",
-        lineNumber: 189,
+        lineNumber: 207,
         columnNumber: 9
       }, this),
       /* @__PURE__ */ jsxDEV("div", { style: { width: "100%", fontSize: 12 }, children: [
         /* @__PURE__ */ jsxDEV("div", { style: { fontWeight: 700, marginBottom: 6 }, children: "Recorded actions JSON" }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 205,
+          lineNumber: 223,
           columnNumber: 11
         }, this),
         /* @__PURE__ */ jsxDEV("pre", { style: { whiteSpace: "pre-wrap", wordBreak: "break-word", background: "#f7f7f7", padding: 8, borderRadius: 6, maxHeight: 420, overflow: "auto" }, children: JSON.stringify(actions, null, 2) }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 206,
+          lineNumber: 224,
           columnNumber: 11
         }, this)
       ] }, void 0, true, {
         fileName: "<stdin>",
-        lineNumber: 204,
+        lineNumber: 222,
         columnNumber: 9
       }, this)
     ] }, void 0, true, {
       fileName: "<stdin>",
-      lineNumber: 188,
+      lineNumber: 206,
       columnNumber: 7
     }, this)
   ] }, void 0, true, {
     fileName: "<stdin>",
-    lineNumber: 84,
+    lineNumber: 102,
     columnNumber: 5
   }, this);
 }
 createRoot(document.getElementById("app")).render(/* @__PURE__ */ jsxDEV(InteractiveApp, {}, void 0, false, {
   fileName: "<stdin>",
-  lineNumber: 215,
+  lineNumber: 233,
   columnNumber: 51
 }));
