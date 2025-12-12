@@ -23,7 +23,8 @@ function BingoCage({
     lastTime: 0,
     acc: 0,
     R: 0,
-    hatchMesh: null
+    hatchMesh: null,
+    pendingAutoDraw: false
   });
   const controlledSpinRef = useRef(controlledSpin);
   useEffect(() => {
@@ -169,7 +170,8 @@ function BingoCage({
       rotationSpeed: 0,
       R,
       acc: 0,
-      hatchMesh
+      hatchMesh,
+      pendingAutoDraw: false
     };
     if (autoSpin) {
       stateRef.current.spinning = true;
@@ -196,6 +198,11 @@ function BingoCage({
         s.rotationSpeed = Math.min(8, s.rotationSpeed + dt * 5);
       } else {
         s.rotationSpeed = Math.max(0, s.rotationSpeed - dt * 2.5);
+      }
+      if (!s.spinning && s.rotationSpeed <= 0.01 && s.pendingAutoDraw) {
+        s.rotationSpeed = 0;
+        s.pendingAutoDraw = false;
+        drawRandomBall();
       }
       s.wireGroup.rotation.x += s.rotationSpeed * dt;
       while (s.acc >= FIXED_DT) {
@@ -278,7 +285,7 @@ function BingoCage({
   useEffect(() => {
     controlledSpinRef.current = controlledSpin;
   }, [controlledSpin]);
-  const drawRandomBall = () => {
+  function drawRandomBall() {
     const s = stateRef.current;
     if (!s) return;
     const available = s.balls.filter((b) => !b.drawn);
@@ -295,7 +302,7 @@ function BingoCage({
     if (typeof onBallDraw === "function") {
       onBallDraw(chosen.number);
     }
-  };
+  }
   const handleTap = () => {
     const s = stateRef.current;
     if (!s) return;
@@ -311,13 +318,7 @@ function BingoCage({
       b.vel.z += (Math.random() - 0.5) * 50;
     });
     if (!autoSpin) {
-      setTimeout(() => {
-        const s2 = stateRef.current;
-        if (s2) {
-          s2.spinning = false;
-          drawRandomBall();
-        }
-      }, 1500 + Math.random() * 1e3);
+      s.pendingAutoDraw = true;
     }
   };
   return /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: /* @__PURE__ */ jsxDEV(
@@ -343,13 +344,13 @@ function BingoCage({
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 465,
+      lineNumber: 468,
       columnNumber: 7
     },
     this
   ) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 464,
+    lineNumber: 467,
     columnNumber: 5
   }, this);
 }
