@@ -23,8 +23,7 @@ function BingoCage({
     lastTime: 0,
     acc: 0,
     R: 0,
-    hatchMesh: null,
-    pendingAutoDraw: false
+    hatchMesh: null
   });
   const controlledSpinRef = useRef(controlledSpin);
   useEffect(() => {
@@ -170,8 +169,7 @@ function BingoCage({
       rotationSpeed: 0,
       R,
       acc: 0,
-      hatchMesh,
-      pendingAutoDraw: false
+      hatchMesh
     };
     if (autoSpin) {
       stateRef.current.spinning = true;
@@ -198,11 +196,6 @@ function BingoCage({
         s.rotationSpeed = Math.min(8, s.rotationSpeed + dt * 5);
       } else {
         s.rotationSpeed = Math.max(0, s.rotationSpeed - dt * 2.5);
-      }
-      if (!s.spinning && s.rotationSpeed <= 0.01 && s.pendingAutoDraw) {
-        s.rotationSpeed = 0;
-        s.pendingAutoDraw = false;
-        drawRandomBall();
       }
       s.wireGroup.rotation.x += s.rotationSpeed * dt;
       while (s.acc >= FIXED_DT) {
@@ -285,7 +278,7 @@ function BingoCage({
   useEffect(() => {
     controlledSpinRef.current = controlledSpin;
   }, [controlledSpin]);
-  function drawRandomBall() {
+  const drawRandomBall = () => {
     const s = stateRef.current;
     if (!s) return;
     const available = s.balls.filter((b) => !b.drawn);
@@ -302,7 +295,7 @@ function BingoCage({
     if (typeof onBallDraw === "function") {
       onBallDraw(chosen.number);
     }
-  }
+  };
   const handleTap = () => {
     const s = stateRef.current;
     if (!s) return;
@@ -318,7 +311,23 @@ function BingoCage({
       b.vel.z += (Math.random() - 0.5) * 50;
     });
     if (!autoSpin) {
-      s.pendingAutoDraw = true;
+      setTimeout(() => {
+        const s2 = stateRef.current;
+        if (s2) {
+          s2.spinning = false;
+        }
+      }, 1500 + Math.random() * 1e3);
+      const checkInterval = setInterval(() => {
+        const s2 = stateRef.current;
+        if (!s2) {
+          clearInterval(checkInterval);
+          return;
+        }
+        if (s2.rotationSpeed <= 0.05) {
+          clearInterval(checkInterval);
+          drawRandomBall();
+        }
+      }, 50);
     }
   };
   return /* @__PURE__ */ jsxDEV("div", { style: { display: "flex", flexDirection: "column", alignItems: "center" }, children: /* @__PURE__ */ jsxDEV(
@@ -344,13 +353,13 @@ function BingoCage({
     false,
     {
       fileName: "<stdin>",
-      lineNumber: 468,
+      lineNumber: 479,
       columnNumber: 7
     },
     this
   ) }, void 0, false, {
     fileName: "<stdin>",
-    lineNumber: 467,
+    lineNumber: 478,
     columnNumber: 5
   }, this);
 }
